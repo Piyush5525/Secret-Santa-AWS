@@ -290,3 +290,5 @@ Not built yet, and nothing in `packages/core` or the handlers needs to change. E
 | Manual setup                      | An **AWS CDK** app in `infra/`.                                                                                                                 |
 
 The placeholder `services/api/src/adapters/aws/README.md` lists what each adapter replaces.
+#   S e c r e t - S a n t a - A W S  
+ 
