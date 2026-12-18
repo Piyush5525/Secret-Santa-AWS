@@ -22,6 +22,9 @@ export const ERROR_CODES = [
   // Added with the unboxing reaction feature.
   'NOT_DELIVERED',
   'ALREADY_REACTED',
+  // Added with the "Guess your Santa" reveal game.
+  'ALREADY_GUESSED',
+  'ALREADY_REVEALED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -48,6 +51,8 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   INTERNAL_ERROR: 500,
   NOT_DELIVERED: 409,
   ALREADY_REACTED: 409,
+  ALREADY_GUESSED: 409,
+  ALREADY_REVEALED: 409,
 };
 
 export const MIN_MEMBERS = 3;

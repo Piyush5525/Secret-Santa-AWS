@@ -395,14 +395,31 @@ async function main() {
       if (reacted.body?.myReaction?.id !== 'loved-it')
         problems.push(`${email}: unboxing reaction not saved`);
       await click('react', 409); // a second reaction is refused, as expected
+      const game = await click('reveal');
+      if (game.body?.canGuess !== true)
+        problems.push(`${email}: should be able to guess the Santa`);
+      await setValue('guessName', 'Santa Claus');
+      const guessed = await click('guess');
+      if (guessed.body?.guessed !== true) problems.push(`${email}: guess not saved`);
+      await click('guess', 409); // one guess only, as expected
       const notes = await click('notifications');
       if (!notes.body?.notifications?.some((n: any) => n.type === 'GIFT_ARRIVED'))
         problems.push(`${email}: no "arrived" notification`);
       await click('read-notifications');
     }
     step(
-      'receivers saw the delivered gift, said thanks with a sticker, sent an unboxing reaction, read notifications',
+      'receivers saw the delivered gift, said thanks with a sticker, sent an unboxing reaction, guessed their Santa, read notifications',
     );
+
+    // reveal day: the organizer reveals; nobody typed the right name, so nobody is a detective
+    await switchTo(people[0]!);
+    const shown = await click('reveal-now');
+    const board = shown.body?.leaderboard;
+    if (shown.body?.revealed !== true || board?.guesses !== 3 || board?.correct !== 0)
+      problems.push(`reveal: unexpected result ${JSON.stringify(shown.body)}`);
+    if (!shown.body?.mySecretSanta?.nickname) problems.push('reveal: the organizer sees no Santa');
+    await click('reveal-now', 409); // revealing twice is refused, as expected
+    step('the organizer revealed the Santas: 3 guesses, 0 right, each Santa shown by nickname');
 
     // demo helpers
     await switchTo('ops@local.test');

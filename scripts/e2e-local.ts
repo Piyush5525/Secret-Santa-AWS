@@ -604,6 +604,84 @@ async function run(stack: Awaited<ReturnType<typeof startStack>>) {
   );
   step('all five gifts delivered; thank-yous, unboxing reactions and notifications as expected');
 
+  /* ---------------------------------------------------- 9b. guess your Santa */
+  console.log('9b. Guess your Santa');
+  const santaOfFriend = new Map<Friend, Friend>();
+  for (const f of remaining) {
+    const to = (await f.api.match(eventId)).body.receiver.nickname;
+    santaOfFriend.set(
+      remaining.find((r) => r.person.nickname === to)!,
+      f,
+    );
+  }
+  check(santaOfFriend.size === remaining.length, 'everyone left has exactly one Santa');
+  for (const f of remaining) {
+    const state = (await f.api.reveal(eventId)).body;
+    check(
+      JSON.stringify(state) === JSON.stringify({ revealed: false, canGuess: true, guessed: false }),
+      `${f.def.first} may guess (and nothing else is shown yet)`,
+    );
+  }
+  // one guesses the full name, one the first name only, one guesses wrong, the rest do not guess
+  const [byFullName, byFirstName, wrongGuesser] = remaining as [Friend, Friend, Friend];
+  const santaName = (f: Friend) => santaOfFriend.get(f)!.def.name;
+  const notMySanta = remaining.find(
+    (x) => x !== wrongGuesser && x !== santaOfFriend.get(wrongGuesser),
+  )!;
+  const guesses: Array<[Friend, string]> = [
+    [byFullName, santaName(byFullName).toLowerCase()],
+    [byFirstName, santaName(byFirstName).split(' ')[0]!],
+    [wrongGuesser, notMySanta.def.name],
+  ];
+  for (const [f, name] of guesses) {
+    const g = expectStatus(await f.api.guess(eventId, name), 200, `${f.def.first} guesses`);
+    check(
+      JSON.stringify(g.body) ===
+        JSON.stringify({ revealed: false, canGuess: false, guessed: true }),
+      `${f.def.first}'s reply does not say whether the guess was right`,
+    );
+  }
+  check(
+    errCode(await byFullName.api.guess(eventId, 'Someone Else')) === 'ALREADY_GUESSED',
+    'a second guess is refused',
+  );
+  const notOrganizer = remaining.find((f) => f !== organizer)!;
+  expectStatus(await notOrganizer.api.revealNow(eventId), 403, 'only the organizer can reveal');
+  expectStatus(await organizer.api.revealNow(eventId), 200, 'the organizer reveals the Santas');
+  for (const f of remaining) {
+    const r = (await f.api.reveal(eventId)).body as any;
+    const raw = JSON.stringify(r);
+    const expectRight =
+      f === byFullName || f === byFirstName ? true : f === wrongGuesser ? false : null;
+    check(
+      r.revealed === true &&
+        r.mySecretSanta?.nickname === santaOfFriend.get(f)!.person.nickname &&
+        r.guessedRight === expectRight,
+      `${f.def.first} sees their Santa's nickname and whether they guessed right`,
+    );
+    check(
+      r.leaderboard.guesses === 3 &&
+        r.leaderboard.correct === 2 &&
+        r.leaderboard.detectives.map((d: any) => d.nickname).join() ===
+          [byFullName, byFirstName].map((d) => d.person.nickname).join(),
+      `${f.def.first} sees the leaderboard (2 of 3 right, first guess first)`,
+    );
+    check(
+      remaining.every((x) => !raw.includes(x.def.name)) && !/\d{4}-\d{2}-\d{2}/.test(raw),
+      `${f.def.first}'s reveal shows no real names and no dates`,
+    );
+    const notes = (await f.api.notifications()).body.notifications;
+    check(
+      notes.filter((n: any) => n.type === 'SANTA_REVEALED').length === 1,
+      `${f.def.first} got one "Santas revealed" notification`,
+    );
+  }
+  check(
+    errCode(await organizer.api.revealNow(eventId)) === 'ALREADY_REVEALED',
+    'revealing twice is refused',
+  );
+  step('guesses stayed secret until the reveal; results and leaderboard as expected');
+
   /* ----------------------------------------------------------------- 10. ops */
   console.log('10. Ops and demo helpers');
   const shipments = (await ops.api.opsOrders()).body.orders;
@@ -664,7 +742,13 @@ async function run(stack: Awaited<ReturnType<typeof startStack>>) {
       ? nicknames
       : json?.receiver?.nickname
         ? [json.receiver.nickname]
-        : [];
+        : path.endsWith('/reveal') && json?.revealed === true
+          ? // after reveal day: my own Santa and the leaderboard detectives, checked in step 9b
+            [
+              ...(json.mySecretSanta ? [json.mySecretSanta.nickname] : []),
+              ...json.leaderboard.detectives.map((d: any) => d.nickname),
+            ]
+          : [];
     problems.push(
       ...checkMemberResponse(rec, people, {
         allowedNicknames: nicknamesAllowed,

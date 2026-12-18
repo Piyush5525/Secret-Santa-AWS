@@ -301,6 +301,41 @@ const ENDPOINTS: EndpointDoc[] = [
     ],
   },
   {
+    key: 'POST /events/:id/me/guess',
+    section: 'Guess your Santa',
+    who: 'member',
+    summary:
+      'Once my gift is `DELIVERED`, I type the real name of the person I think is my Santa, from what I know about them. No list of names is ever shown. One guess, before the reveal.',
+    notes: [
+      'Body is exactly `{ name }`: 2 to 80 characters: letters, digits, spaces, dots, apostrophes or hyphens. Case, accents, punctuation and extra spaces are ignored.',
+      'Right if it is the full real name, or the first name alone when nobody else in the event shares that first name.',
+      'The typed name is not stored, only right/wrong, and the reply is the same either way: nobody learns the result until the reveal.',
+      'Once per gift (`ALREADY_GUESSED`), only after delivery (`NOT_DELIVERED`), and not after the reveal (`ALREADY_REVEALED`).',
+    ],
+  },
+  {
+    key: 'GET /events/:id/reveal',
+    section: 'Guess your Santa',
+    who: 'member',
+    summary:
+      'The game state. Before the reveal: `{ revealed: false, canGuess, guessed }`. After it: my Santa by nickname, whether I guessed right, whether my receiver guessed me, and the leaderboard.',
+    notes: [
+      'Real names never appear: everyone is shown by event nickname, and there are no dates.',
+      '`guessedRight` and `myReceiverGuessedMe` are `null` when there was no guess.',
+      '`leaderboard.detectives` lists the people who guessed right, first to guess first.',
+    ],
+  },
+  {
+    key: 'POST /events/:id/reveal',
+    section: 'Guess your Santa',
+    who: 'organizer',
+    summary:
+      'Reveal day: closes guessing and shows every member who their Santa was. Every active member gets a `SANTA_REVEALED` notification. Returns the organizer’s own reveal view.',
+    notes: [
+      'Only after the draw (`NOT_DRAWN`), and once (`ALREADY_REVEALED`). Not every gift has to be delivered first.',
+    ],
+  },
+  {
     key: 'GET /events/:id/threads/:thread/messages',
     section: 'Chat',
     who: 'member',
@@ -383,6 +418,7 @@ const SECTION_ORDER = [
   'Profile and wishlist',
   'Organizer',
   'My match and gifts',
+  'Guess your Santa',
   'Chat',
   'Notifications',
   'Fulfilment (ops)',
@@ -418,8 +454,12 @@ const ERROR_MEANING: Record<ErrorCode, string> = {
     'Leaving now would leave fewer than 3 people, so the exchange cannot be repaired automatically.',
   RATE_LIMITED: 'Too many login-code requests: wait for `Retry-After` seconds.',
   INTERNAL_ERROR: 'Something went wrong on the server.',
-  NOT_DELIVERED: 'Your gift has not been delivered yet, so you cannot react to it.',
+  NOT_DELIVERED:
+    'Your gift has not been delivered yet, so you cannot react to it or guess your Santa.',
   ALREADY_REACTED: 'You have already reacted to this gift (one reaction per gift).',
+  ALREADY_GUESSED: 'You have already guessed your Santa (one guess per gift).',
+  ALREADY_REVEALED:
+    'The Santas have already been revealed: guessing is closed and it happens once.',
 };
 
 /* -------------------------------- recording the story -------------------------------- */
@@ -1042,6 +1082,52 @@ async function playStory(): Promise<Map<string, Example[]>> {
       riya,
       'GET',
       `/events/${eventId}/me/match`,
+    );
+
+    /* ---- guess your Santa ---- */
+    await show(
+      'GET /events/:id/reveal',
+      'Before the reveal: I may guess',
+      riyasReceiver,
+      'GET',
+      `/events/${eventId}/reveal`,
+    );
+    await show(
+      'POST /events/:id/me/guess',
+      'The receiver types who they think their Santa is',
+      riyasReceiver,
+      'POST',
+      `/events/${eventId}/me/guess`,
+      { name: rF.name },
+    );
+    await show(
+      'POST /events/:id/me/guess',
+      'A second guess is refused',
+      riyasReceiver,
+      'POST',
+      `/events/${eventId}/me/guess`,
+      { name: 'Someone Else' },
+    );
+    await show(
+      'POST /events/:id/reveal',
+      'The organizer reveals the Santas',
+      riya,
+      'POST',
+      `/events/${eventId}/reveal`,
+    );
+    await show(
+      'GET /events/:id/reveal',
+      'After the reveal: my Santa, my result and the leaderboard',
+      riyasReceiver,
+      'GET',
+      `/events/${eventId}/reveal`,
+    );
+    await show(
+      'POST /events/:id/reveal',
+      'Revealing twice is refused',
+      riya,
+      'POST',
+      `/events/${eventId}/reveal`,
     );
     await show(
       'POST /dev/jobs/reminders/run',

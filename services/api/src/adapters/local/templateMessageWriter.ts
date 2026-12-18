@@ -86,6 +86,13 @@ export const TEMPLATES: Record<Exclude<MessageKind, 'COUNTDOWN'>, string[]> & {
     'Mission accomplished, Santa! Your gift was unboxed and got a reaction.',
     'Psst, Santa! Someone loved unwrapping your surprise. Check their reaction in the app.',
   ],
+  SANTA_REVEALED: [
+    'The secret is out! Open the app to see who your Santa was and who cracked the case.',
+    'Reveal time! Find out who your Secret Santa was and see the detective leaderboard.',
+    'Ho ho ho, masks off! See if your guess was right in the app.',
+    'The elves have spilled the beans. Check who your Santa was and who guessed best!',
+    'Drumroll please... the Santas are revealed. Peek at the leaderboard now.',
+  ],
 };
 
 /** Variants for the day gift day arrives (the countdown phrase makes no sense for 0 days). */

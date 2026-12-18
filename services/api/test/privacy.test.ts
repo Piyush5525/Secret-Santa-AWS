@@ -34,6 +34,8 @@ interface Visit extends Recorded {
   skipKeys?: boolean;
   receiver?: Person; // the person the viewer gifts, when known
   giver?: Person; // the viewer's Santa, when known
+  /** GET reveal after the reveal: who really sent the viewer's gift (or their assigned Santa). */
+  santa?: Person;
 }
 
 const phases: Record<string, Visit[]> = {};
@@ -42,6 +44,7 @@ let opsRaw = '';
 let draw: { status: number; raw: string };
 let orderIds: string[] = [];
 let leaver: Person;
+let detective: Person;
 
 const personOf = (u: TestUser) => people[users.indexOf(u)]!;
 
@@ -61,8 +64,17 @@ async function relationsNow(viewers: TestUser[]) {
   return { receiverOf, giverOf };
 }
 
-/** Calls every member-facing endpoint as each viewer and records the raw responses. */
-async function sweep(phase: string, viewers: TestUser[], includeOutsider = false) {
+/**
+ * Calls every member-facing endpoint as each viewer and records the raw responses.
+ * `detectives`: after the "Guess your Santa" reveal, the nicknames on the leaderboard (each viewer
+ * may then also see their own Santa's nickname in GET reveal). Null before the reveal.
+ */
+async function sweep(
+  phase: string,
+  viewers: TestUser[],
+  includeOutsider = false,
+  detectives: string[] | null = null,
+) {
   const { receiverOf, giverOf } = await relationsNow(viewers);
   const out: Visit[] = [];
   const everyNick = people.map((p) => p.nickname);
@@ -101,6 +113,15 @@ async function sweep(phase: string, viewers: TestUser[], includeOutsider = false
     await visit(u, me, 'GET me/catalog', `${e}/me/catalog`);
     await visit(u, me, 'GET me/suggestions', `${e}/me/suggestions`);
     await visit(u, me, 'GET me/incoming', `${e}/me/incoming`);
+    // After the reveal my Santa is whoever sent the gift I got (a shipped gift stays mine even if
+    // a leave re-pointed the loop), or else my assigned Santa.
+    const gift = await api.repo.getOrderByReceiver(eventId, me.memberId);
+    const santaId = gift && gift.status !== 'CANCELLED' ? gift.giverId : giverOf.get(me)?.memberId;
+    const mySanta = detectives ? people.find((p) => p.memberId === santaId) : undefined;
+    await visit(u, me, 'GET reveal', `${e}/reveal`, {
+      allowedNicknames: detectives ? [...detectives, ...(mySanta ? [mySanta.nickname] : [])] : [],
+      ...(mySanta ? { santa: mySanta } : {}),
+    });
     await visit(u, me, 'GET to-my-receiver', `${e}/threads/to-my-receiver/messages`);
     await visit(u, me, 'GET to-my-santa', `${e}/threads/to-my-santa/messages`);
     await visit(u, me, 'GET event chat', `${e}/threads/event/messages`, {
@@ -128,6 +149,7 @@ async function sweep(phase: string, viewers: TestUser[], includeOutsider = false
       ['GET me/profile', `${e}/me/profile`],
       ['GET me/match', `${e}/me/match`],
       ['GET me/incoming', `${e}/me/incoming`],
+      ['GET reveal', `${e}/reveal`],
       ['GET event chat', `${e}/threads/event/messages`],
       ['GET organizer/members', `${e}/organizer/members`],
     ] as const) {
@@ -267,6 +289,21 @@ beforeAll(async () => {
   }
   expect(reacted.filter((s) => s === 200)).toHaveLength(1);
   expect(reacted.filter((s) => s === 409)).toHaveLength(users.length - 1);
+  // Everyone guesses that user0 is their Santa, typing user0's real name. Only the receiver of
+  // the delivered gift may guess (user0 is their Santa, so they are right); the others are
+  // refused. Nothing in any reply may show the name or whether a guess was right.
+  const guessed: number[] = [];
+  for (const u of users) {
+    const r = await api.call('POST', `/events/${eventId}/me/guess`, {
+      token: u.token,
+      body: { name: people[0]!.realName },
+    });
+    guessed.push(r.status);
+    if (r.status === 200)
+      expect(r.body).toEqual({ revealed: false, canGuess: false, guessed: true });
+  }
+  expect(guessed.filter((s) => s === 200)).toHaveLength(1);
+  expect(guessed.filter((s) => s === 409)).toHaveLength(users.length - 1);
   await sweep('4 gifts shipped and delivered', users);
   const opsRes = await api.call('GET', '/ops/orders', { token: ops.token });
   opsRaw = opsRes.raw;
@@ -286,6 +323,16 @@ beforeAll(async () => {
     users.filter((u) => u !== leaverUser),
   );
   await organizerSnapshot('after a leave');
+
+  // Reveal day: everyone may now see their own Santa's nickname and the leaderboard, but still no
+  // real name, city, address or id of anyone, and still no time of day.
+  const stayed = users.filter((u) => u !== leaverUser);
+  const revealed = await api.call('POST', `/events/${eventId}/reveal`, { token: organizer.token });
+  expect(revealed.status).toBe(200);
+  const { receiverOf: receiverNow } = await relationsNow(stayed);
+  detective = receiverNow.get(people[0]!)!;
+  await sweep('6 after the reveal', stayed, true, [detective.nickname]);
+  await organizerSnapshot('after the reveal');
 }, 120_000);
 
 afterAll(() => api.cleanup());
@@ -353,11 +400,42 @@ describe('member-facing endpoints, called as every member', () => {
     '3 orders placed and chats',
     '4 gifts shipped and delivered',
     '5 after a member left',
+    '6 after the reveal',
   ]) {
     it(`${phase}: no response has another member's name, city, address, phone, email, userId or memberId, nor any database field`, () => {
       expect(problemsIn(phase)).toEqual([]);
     });
   }
+
+  it('Guess your Santa: before the reveal nobody learns a result; after it, only their own Santa and the detectives, by nickname', () => {
+    for (const phase of [
+      '2 after the draw',
+      '4 gifts shipped and delivered',
+      '5 after a member left',
+    ]) {
+      for (const v of phases[phase]!.filter((x) => x.where === 'GET reveal')) {
+        const body = JSON.parse(v.raw);
+        expect(body.revealed, `${phase} ${v.viewer.label}`).toBe(false);
+        expect(Object.keys(body).sort()).toEqual(['canGuess', 'guessed', 'revealed']);
+      }
+    }
+    const after = phases['6 after the reveal']!.filter(
+      (x) => x.where === 'GET reveal' && !x.where.endsWith('(non-member)'),
+    );
+    expect(after.length).toBe(N - 1);
+    for (const v of after) {
+      const body = JSON.parse(v.raw);
+      expect(body.revealed).toBe(true);
+      expect(body.mySecretSanta?.nickname ?? null).toBe(v.santa?.nickname ?? null);
+      expect(body.leaderboard).toEqual({
+        guesses: 1,
+        correct: 1,
+        detectives: [{ rank: 1, nickname: detective.nickname }],
+      });
+      expect(body.guessedRight).toBe(v.viewer === detective ? true : null);
+      expect(body.myReceiverGuessedMe).toBe(v.viewer === people[0] ? true : null);
+    }
+  });
 
   it('also holds for a person who is not in the event (they only ever get 403)', () => {
     const strangers = allVisits().filter((v) => v.where.endsWith('(non-member)'));

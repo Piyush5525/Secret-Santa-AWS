@@ -222,6 +222,7 @@ async function main(): Promise<void> {
   buildProfile(c, pairs);
   buildOrganizer();
   buildMatch(c);
+  buildGuess();
   buildChats(c);
   buildNotifications();
   buildLeave();
@@ -572,6 +573,18 @@ function buildMatch(c: Constants): void {
   action(incoming, 'react', 'Send my reaction (after delivery)', () =>
     api.react(eventId(), get('reaction')),
   );
+}
+
+/* ---- guess your Santa ---- */
+
+function buildGuess(): void {
+  const box = section('Guess your Santa');
+  action(box, 'reveal', 'Game status / reveal results', () => api.reveal(eventId()));
+  input(box, 'guessName', 'Who is my Santa? (their real name)');
+  action(box, 'guess', 'Send my guess (after delivery, once)', () =>
+    api.guess(eventId(), get('guessName')),
+  );
+  action(box, 'reveal-now', 'Reveal the Santas (organizer)', () => api.revealNow(eventId()));
 }
 
 /* ---- chats: dropdowns only, never a text box ---- */

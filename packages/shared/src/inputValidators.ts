@@ -199,6 +199,26 @@ export function validateProductId(input: unknown): string {
   return id!;
 }
 
+/* ---------------------------- santa guess --------------------------- */
+
+/** Letters (any script), digits, spaces, dots, apostrophes and hyphens: what a real name is made of. */
+const NAME_CHARS = /^[\p{L}\p{M}\p{N} .'-]+$/u;
+
+/**
+ * `{ name }` and nothing else: the real name the receiver thinks their Santa has, 2 to 80
+ * characters of letters, digits, spaces, dots, apostrophes and hyphens (at least one letter). Returned trimmed.
+ */
+export function validateGuess(input: unknown): string {
+  const b = asObject(input);
+  const extra = Object.keys(b).filter((k) => k !== 'name');
+  if (extra.length > 0) reject({ body: 'Send only a name.' });
+  const name = typeof b.name === 'string' ? b.name.trim() : '';
+  if (name.length < 2 || name.length > 80 || !NAME_CHARS.test(name) || !/\p{L}/u.test(name)) {
+    reject({ name: 'Type the real name you think your Santa has (2 to 80 letters).' });
+  }
+  return name;
+}
+
 /* ----------------------------- reactions ---------------------------- */
 
 /** `{ reactionId }` and nothing else: the id must be one of the fixed REACTIONS. */

@@ -26,6 +26,8 @@ export type ConflictReason =
   | 'ALREADY_ORDERED'
   | 'STATUS_CHANGED'
   | 'ALREADY_REACTED'
+  | 'ALREADY_GUESSED'
+  | 'ALREADY_REVEALED'
   | 'NOT_FOUND';
 
 export class RepoConflict extends Error {
@@ -78,6 +80,8 @@ export interface Repository {
   getEventIdByInvite(inviteCode: string): Promise<string | null>;
   listEvents(): Promise<EventRecord[]>;
   setEventStatus(eventId: string, status: EventStatus): Promise<void>;
+  /** Marks the event as revealed ("Guess your Santa"), once only, plus notifications. */
+  revealEvent(eventId: string, at: string, notifications: NotificationRecord[]): Promise<void>; // ALREADY_REVEALED
 
   /* Members */
   addMember(member: MemberRecord): Promise<void>; // ALREADY_MEMBER
@@ -163,6 +167,16 @@ export interface Repository {
     orderId: string,
     reaction: { reactionId: string; at: string },
     notifications: NotificationRecord[],
+  ): Promise<void>;
+  /**
+   * Saves the receiver's "Guess your Santa" result on a DELIVERED order, once only, and only while
+   * the event is not revealed. STATUS_CHANGED if the order is not DELIVERED, ALREADY_GUESSED if a
+   * guess is already set, ALREADY_REVEALED if the event was revealed meanwhile.
+   */
+  setOrderGuess(
+    orderId: string,
+    eventId: string,
+    guess: { correct: boolean; at: string },
   ): Promise<void>;
 
   /* Chat */

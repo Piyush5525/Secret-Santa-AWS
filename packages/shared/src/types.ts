@@ -24,6 +24,8 @@ export interface EventRecord {
   inviteCode: string;
   organizerMemberId: string;
   createdAt: string;
+  /** Set once, when the organizer runs the "Guess your Santa" reveal. */
+  revealedAt?: string;
 }
 
 export interface MemberRecord {
@@ -91,6 +93,11 @@ export interface OrderRecord {
   createdAt: string;
   /** The receiver's unboxing reaction (a REACTIONS id), set once after DELIVERED. */
   reaction?: { reactionId: string; at: string };
+  /**
+   * The receiver's "Guess your Santa" guess, set once after DELIVERED. Only whether it was right
+   * is kept, never the typed name. It stays hidden from everyone until the organizer reveals.
+   */
+  guess?: { correct: boolean; at: string };
 }
 
 /**
@@ -121,7 +128,8 @@ export type NotificationType =
   | 'COUNTDOWN'
   | 'MATCH_CHANGED'
   | 'ORDER_UPDATE'
-  | 'GIFT_REACTION';
+  | 'GIFT_REACTION'
+  | 'SANTA_REVEALED';
 
 export interface NotificationRecord {
   memberId: string;
@@ -270,6 +278,38 @@ export interface IncomingDto {
   product?: ProductDto; // only when DELIVERED
   /** The reaction this receiver sent, if any (only possible once DELIVERED). */
   myReaction?: ReactionDto;
+}
+
+/**
+ * "Guess your Santa". Before the reveal a member only learns whether they may still guess and
+ * whether they already have: never whether a guess was right. Real names never appear here;
+ * after the reveal the Santa is shown by event nickname, and the leaderboard lists nicknames.
+ */
+export type RevealDto =
+  | {
+      revealed: false;
+      /** True when my gift is DELIVERED and I have not guessed yet. */
+      canGuess: boolean;
+      guessed: boolean;
+    }
+  | {
+      revealed: true;
+      guessed: boolean;
+      /** Whether my guess was right; null if I did not guess. */
+      guessedRight: boolean | null;
+      /** Who gave me my gift, by nickname; null if I had no Santa at the end. */
+      mySecretSanta: { nickname: string } | null;
+      /** Whether the person I gifted guessed me; null if they did not guess (or I had no one). */
+      myReceiverGuessedMe: boolean | null;
+      leaderboard: LeaderboardDto;
+    };
+
+export interface LeaderboardDto {
+  /** How many people guessed, and how many of them were right. */
+  guesses: number;
+  correct: number;
+  /** The members who guessed right, first to crack it first. Nicknames only, no dates. */
+  detectives: Array<{ rank: number; nickname: string }>;
 }
 
 /** Chat messages carry the day they were sent, never the time (see NotificationDto). */

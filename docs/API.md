@@ -48,8 +48,10 @@ For the frontend developer. Base URL locally: `http://localhost:4000`. Everythin
 | 409 | `REPAIR_REQUIRES_REDRAW` | Leaving now would leave fewer than 3 people, so the exchange cannot be repaired automatically. |
 | 429 | `RATE_LIMITED` | Too many login-code requests: wait for `Retry-After` seconds. |
 | 500 | `INTERNAL_ERROR` | Something went wrong on the server. |
-| 409 | `NOT_DELIVERED` | Your gift has not been delivered yet, so you cannot react to it. |
+| 409 | `NOT_DELIVERED` | Your gift has not been delivered yet, so you cannot react to it or guess your Santa. |
 | 409 | `ALREADY_REACTED` | You have already reacted to this gift (one reaction per gift). |
+| 409 | `ALREADY_GUESSED` | You have already guessed your Santa (one guess per gift). |
+| 409 | `ALREADY_REVEALED` | The Santas have already been revealed: guessing is closed and it happens once. |
 
 ### A typical flow
 
@@ -92,6 +94,9 @@ For the frontend developer. Base URL locally: `http://localhost:4000`. Everythin
 | `GET /events/:id/me/incoming` | member |
 | `POST /events/:id/me/incoming/reaction` | member |
 | `POST /events/:id/me/leave` | member |
+| `POST /events/:id/me/guess` | member |
+| `GET /events/:id/reveal` | member |
+| `POST /events/:id/reveal` | organizer |
 | `GET /events/:id/threads/:thread/messages` | member |
 | `POST /events/:id/threads/:thread/messages` | member |
 | `GET /me/notifications` | any logged-in user |
@@ -906,7 +911,7 @@ Response `200 OK`:
 **Afterwards, the organizer sees who left (by real name)** (as Riya (the organizer))
 
 ```http
-GET /events/9344e69f-bcfc-44c1-8806-fad9d485737e/organizer/members HTTP/1.1
+GET /events/c4ef9a8b-2800-4635-96ca-a54dff841ab4/organizer/members HTTP/1.1
 Authorization: Bearer <token>
 ```
 
@@ -916,13 +921,13 @@ Response `200 OK`:
 {
   "members": [
     {
-      "memberId": "563536ca-a54d-4f84-aab4-65dd17630649",
+      "memberId": "2b77ff26-3d07-423c-b9f4-6c5f8083c454",
       "realName": "Arjun Nair",
       "profileDone": true,
       "status": "LEFT"
     },
     {
-      "memberId": "1952b701-fd7b-41ef-9d3c-1c7bb0e3e075",
+      "memberId": "6a28f540-1a6b-4e88-9e80-fa6b13046076",
       "realName": "Kabir Mehta",
       "profileDone": true,
       "status": "ACTIVE"
@@ -1872,7 +1877,7 @@ Response `409 Conflict`:
 **A member leaves after the draw (nothing had shipped, so the loop is repaired)** (as Arjun)
 
 ```http
-POST /events/9344e69f-bcfc-44c1-8806-fad9d485737e/me/leave HTTP/1.1
+POST /events/c4ef9a8b-2800-4635-96ca-a54dff841ab4/me/leave HTTP/1.1
 Authorization: Bearer <token>
 ```
 
@@ -1881,6 +1886,179 @@ Response `200 OK`:
 ```json
 {
   "status": "LEFT"
+}
+```
+
+## Guess your Santa
+
+### `POST /events/:id/me/guess`
+
+**Who:** member
+
+Once my gift is `DELIVERED`, I type the real name of the person I think is my Santa, from what I know about them. No list of names is ever shown. One guess, before the reveal.
+
+- Body is exactly `{ name }`: 2 to 80 characters: letters, digits, spaces, dots, apostrophes or hyphens. Case, accents, punctuation and extra spaces are ignored.
+- Right if it is the full real name, or the first name alone when nobody else in the event shares that first name.
+- The typed name is not stored, only right/wrong, and the reply is the same either way: nobody learns the result until the reveal.
+- Once per gift (`ALREADY_GUESSED`), only after delivery (`NOT_DELIVERED`), and not after the reveal (`ALREADY_REVEALED`).
+
+**The receiver types who they think their Santa is** (as Meera)
+
+```http
+POST /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/me/guess HTTP/1.1
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Riya Sharma"
+}
+```
+
+Response `200 OK`:
+
+```json
+{
+  "revealed": false,
+  "canGuess": false,
+  "guessed": true
+}
+```
+
+**A second guess is refused** (as Meera)
+
+```http
+POST /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/me/guess HTTP/1.1
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Someone Else"
+}
+```
+
+Response `409 Conflict`:
+
+```json
+{
+  "error": {
+    "code": "ALREADY_GUESSED",
+    "message": "You have already made your guess. Wait for the reveal!"
+  }
+}
+```
+
+### `GET /events/:id/reveal`
+
+**Who:** member
+
+The game state. Before the reveal: `{ revealed: false, canGuess, guessed }`. After it: my Santa by nickname, whether I guessed right, whether my receiver guessed me, and the leaderboard.
+
+- Real names never appear: everyone is shown by event nickname, and there are no dates.
+- `guessedRight` and `myReceiverGuessedMe` are `null` when there was no guess.
+- `leaderboard.detectives` lists the people who guessed right, first to guess first.
+
+**Before the reveal: I may guess** (as Meera)
+
+```http
+GET /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/reveal HTTP/1.1
+Authorization: Bearer <token>
+```
+
+Response `200 OK`:
+
+```json
+{
+  "revealed": false,
+  "canGuess": true,
+  "guessed": false
+}
+```
+
+**After the reveal: my Santa, my result and the leaderboard** (as Meera)
+
+```http
+GET /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/reveal HTTP/1.1
+Authorization: Bearer <token>
+```
+
+Response `200 OK`:
+
+```json
+{
+  "revealed": true,
+  "guessed": true,
+  "guessedRight": true,
+  "mySecretSanta": {
+    "nickname": "Velvet Cocoa"
+  },
+  "myReceiverGuessedMe": null,
+  "leaderboard": {
+    "guesses": 1,
+    "correct": 1,
+    "detectives": [
+      {
+        "rank": 1,
+        "nickname": "Minty Nutcracker"
+      }
+    ]
+  }
+}
+```
+
+### `POST /events/:id/reveal`
+
+**Who:** organizer
+
+Reveal day: closes guessing and shows every member who their Santa was. Every active member gets a `SANTA_REVEALED` notification. Returns the organizer’s own reveal view.
+
+- Only after the draw (`NOT_DRAWN`), and once (`ALREADY_REVEALED`). Not every gift has to be delivered first.
+
+**The organizer reveals the Santas** (as Riya (the organizer))
+
+```http
+POST /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/reveal HTTP/1.1
+Authorization: Bearer <token>
+```
+
+Response `200 OK`:
+
+```json
+{
+  "revealed": true,
+  "guessed": false,
+  "guessedRight": null,
+  "mySecretSanta": {
+    "nickname": "Bubbly Candle"
+  },
+  "myReceiverGuessedMe": true,
+  "leaderboard": {
+    "guesses": 1,
+    "correct": 1,
+    "detectives": [
+      {
+        "rank": 1,
+        "nickname": "Minty Nutcracker"
+      }
+    ]
+  }
+}
+```
+
+**Revealing twice is refused** (as Riya (the organizer))
+
+```http
+POST /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/reveal HTTP/1.1
+Authorization: Bearer <token>
+```
+
+Response `409 Conflict`:
+
+```json
+{
+  "error": {
+    "code": "ALREADY_REVEALED",
+    "message": "The Santas have already been revealed."
+  }
 }
 ```
 

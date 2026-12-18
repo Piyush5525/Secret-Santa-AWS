@@ -19,6 +19,7 @@ import { getMatch } from './handlers/getMatch';
 import { getMyCatalog } from './handlers/getMyCatalog';
 import { getMyEvents } from './handlers/getMyEvents';
 import { getProfile } from './handlers/getProfile';
+import { getReveal } from './handlers/getReveal';
 import { getSuggestions } from './handlers/getSuggestions';
 import { joinEvent } from './handlers/joinEvent';
 import { leaveEvent } from './handlers/leaveEvent';
@@ -30,8 +31,10 @@ import { opsListOrders } from './handlers/opsListOrders';
 import { organizerMembers } from './handlers/organizerMembers';
 import { organizerStats } from './handlers/organizerStats';
 import { placeOrder } from './handlers/placeOrder';
+import { postGuess } from './handlers/postGuess';
 import { postMessage } from './handlers/postMessage';
 import { postReaction } from './handlers/postReaction';
+import { postReveal } from './handlers/postReveal';
 import { putProfile } from './handlers/putProfile';
 import { putWishlist } from './handlers/putWishlist';
 import { readNotifications } from './handlers/readNotifications';
@@ -72,6 +75,9 @@ function routes(ctx: Context): Route[] {
     { method: 'POST', pattern: '/events/:id/me/order', handler: placeOrder },
     { method: 'GET', pattern: '/events/:id/me/incoming', handler: getIncoming },
     { method: 'POST', pattern: '/events/:id/me/incoming/reaction', handler: postReaction },
+    { method: 'POST', pattern: '/events/:id/me/guess', handler: postGuess },
+    { method: 'GET', pattern: '/events/:id/reveal', handler: getReveal },
+    { method: 'POST', pattern: '/events/:id/reveal', handler: postReveal },
     { method: 'POST', pattern: '/events/:id/me/leave', handler: leaveEvent },
     { method: 'GET', pattern: '/events/:id/threads/:thread/messages', handler: listMessages },
     { method: 'POST', pattern: '/events/:id/threads/:thread/messages', handler: postMessage },

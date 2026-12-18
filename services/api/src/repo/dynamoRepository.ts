@@ -186,6 +186,29 @@ export class DynamoRepository implements Repository {
     );
   }
 
+  async revealEvent(
+    eventId: string,
+    at: string,
+    notifications: NotificationRecord[],
+  ): Promise<void> {
+    // The event update goes first, so its condition is in the first (atomic) chunk.
+    await transact(this.doc, [
+      {
+        item: {
+          Update: {
+            TableName: this.table,
+            Key: keys.event(eventId),
+            UpdateExpression: 'SET revealedAt = :at',
+            ConditionExpression: `${EXISTS} AND attribute_not_exists(revealedAt)`,
+            ExpressionAttributeValues: { ':at': at },
+          },
+        },
+        conflict: 'ALREADY_REVEALED',
+      },
+      ...notifications.map((n) => this.notificationOp(n)),
+    ]);
+  }
+
   /* --------------------------------- members -------------------------------- */
 
   async addMember(member: MemberRecord): Promise<void> {
@@ -611,6 +634,42 @@ export class DynamoRepository implements Repository {
         conflict: 'ALREADY_REACTED',
       },
       ...notifications.map((n) => this.notificationOp(n)),
+    ]);
+  }
+
+  async setOrderGuess(
+    orderId: string,
+    eventId: string,
+    guess: { correct: boolean; at: string },
+  ): Promise<void> {
+    const order = await this.getOrder(orderId);
+    if (!order) throw new RepoConflict('NOT_FOUND');
+    if (order.status !== 'DELIVERED') throw new RepoConflict('STATUS_CHANGED');
+    await transact(this.doc, [
+      {
+        // Guessing closes at the reveal: checked in the same transaction against races.
+        item: {
+          ConditionCheck: {
+            TableName: this.table,
+            Key: keys.event(eventId),
+            ConditionExpression: `${EXISTS} AND attribute_not_exists(revealedAt)`,
+          },
+        },
+        conflict: 'ALREADY_REVEALED',
+      },
+      {
+        item: {
+          Update: {
+            TableName: this.table,
+            Key: keys.order(orderId),
+            UpdateExpression: 'SET guess = :g',
+            ConditionExpression: '#s = :delivered AND attribute_not_exists(guess)',
+            ExpressionAttributeNames: { '#s': 'status' },
+            ExpressionAttributeValues: { ':g': guess, ':delivered': 'DELIVERED' },
+          },
+        },
+        conflict: 'ALREADY_GUESSED',
+      },
     ]);
   }
 

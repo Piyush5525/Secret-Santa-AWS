@@ -25,6 +25,7 @@ import type {
   OrganizerStatsDto,
   ProductDto,
   ProfileDto,
+  RevealDto,
   RuleDto,
 } from '@sss/shared';
 
@@ -181,6 +182,12 @@ export function createApi({ baseUrl, getToken, fetchImpl }: ApiOptions) {
     react: (id: string, reactionId: string) =>
       request<IncomingDto>('POST', `${events(id)}/me/incoming/reaction`, { reactionId }),
     leave: (id: string) => request<{ status: 'LEFT' }>('POST', `${events(id)}/me/leave`),
+
+    /* "Guess your Santa": type a real name once the gift is delivered; the organizer reveals */
+    guess: (id: string, name: string) =>
+      request<RevealDto>('POST', `${events(id)}/me/guess`, { name }),
+    reveal: (id: string) => request<RevealDto>('GET', `${events(id)}/reveal`),
+    revealNow: (id: string) => request<RevealDto>('POST', `${events(id)}/reveal`),
 
     /* chat: only questions, answers and stickers from the fixed lists */
     messages: (id: string, thread: ThreadName) =>
