@@ -177,6 +177,9 @@ export function createApi({ baseUrl, getToken, fetchImpl }: ApiOptions) {
     placeOrder: (id: string, productId: string) =>
       request<{ orderId: string; status: string }>('POST', `${events(id)}/me/order`, { productId }),
     incoming: (id: string) => request<IncomingDto>('GET', `${events(id)}/me/incoming`),
+    /** Unboxing reaction: one of the fixed `reactions` from /constants, once the gift is delivered. */
+    react: (id: string, reactionId: string) =>
+      request<IncomingDto>('POST', `${events(id)}/me/incoming/reaction`, { reactionId }),
     leave: (id: string) => request<{ status: 'LEFT' }>('POST', `${events(id)}/me/leave`),
 
     /* chat: only questions, answers and stickers from the fixed lists */

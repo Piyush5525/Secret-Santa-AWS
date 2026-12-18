@@ -89,6 +89,8 @@ export interface OrderRecord {
   shipTo: PrivateInfo; // snapshot copy taken at order time
   history: OrderHistoryEntry[];
   createdAt: string;
+  /** The receiver's unboxing reaction (a REACTIONS id), set once after DELIVERED. */
+  reaction?: { reactionId: string; at: string };
 }
 
 /**
@@ -118,7 +120,8 @@ export type NotificationType =
   | 'GIFT_ARRIVED'
   | 'COUNTDOWN'
   | 'MATCH_CHANGED'
-  | 'ORDER_UPDATE';
+  | 'ORDER_UPDATE'
+  | 'GIFT_REACTION';
 
 export interface NotificationRecord {
   memberId: string;
@@ -239,7 +242,20 @@ export interface MatchDto {
   };
   budgetInr: number;
   orderBy: string | null;
-  myOrder?: { orderId: string; status: OrderStatus; product: ProductDto };
+  myOrder?: {
+    orderId: string;
+    status: OrderStatus;
+    product: ProductDto;
+    /** How the receiver reacted after unboxing, once they have. No date, nothing else. */
+    reaction?: ReactionDto;
+  };
+}
+
+/** An unboxing reaction as shown to the Santa (or back to the receiver who sent it). */
+export interface ReactionDto {
+  id: string;
+  label: string;
+  emoji: string;
 }
 
 /**
@@ -252,6 +268,8 @@ export interface IncomingDto {
   /** YYYY-MM-DD (India time) of the latest step. Absent when status is NONE. */
   date?: string;
   product?: ProductDto; // only when DELIVERED
+  /** The reaction this receiver sent, if any (only possible once DELIVERED). */
+  myReaction?: ReactionDto;
 }
 
 /** Chat messages carry the day they were sent, never the time (see NotificationDto). */

@@ -587,6 +587,33 @@ export class DynamoRepository implements Repository {
     ]);
   }
 
+  async setOrderReaction(
+    orderId: string,
+    reaction: { reactionId: string; at: string },
+    notifications: NotificationRecord[],
+  ): Promise<void> {
+    const order = await this.getOrder(orderId);
+    if (!order) throw new RepoConflict('NOT_FOUND');
+    if (order.status !== 'DELIVERED') throw new RepoConflict('STATUS_CHANGED');
+    await transact(this.doc, [
+      {
+        item: {
+          Update: {
+            TableName: this.table,
+            Key: keys.order(orderId),
+            UpdateExpression: 'SET reaction = :r',
+            // Once only, and only on a delivered gift (checked again here against races).
+            ConditionExpression: '#s = :delivered AND attribute_not_exists(reaction)',
+            ExpressionAttributeNames: { '#s': 'status' },
+            ExpressionAttributeValues: { ':r': reaction, ':delivered': 'DELIVERED' },
+          },
+        },
+        conflict: 'ALREADY_REACTED',
+      },
+      ...notifications.map((n) => this.notificationOp(n)),
+    ]);
+  }
+
   /**
    * Moves an order to a new status (and appends to its history) only if it is currently in one of
    * `allowedFrom`. A cancelled order also frees its giver and receiver lookups so a new order

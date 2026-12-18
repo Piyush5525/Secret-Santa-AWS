@@ -255,6 +255,18 @@ beforeAll(async () => {
   };
   await advance(orderIds[0]!, 3);
   await advance(orderIds[1]!, 2);
+  // Everyone tries an unboxing reaction: only the receiver of the delivered gift may, and the
+  // sweep below then checks the Santa's match (with the reaction) and every incoming view.
+  const reacted: number[] = [];
+  for (const u of users) {
+    const r = await api.call('POST', `/events/${eventId}/me/incoming/reaction`, {
+      token: u.token,
+      body: { reactionId: 'loved-it' },
+    });
+    reacted.push(r.status);
+  }
+  expect(reacted.filter((s) => s === 200)).toHaveLength(1);
+  expect(reacted.filter((s) => s === 409)).toHaveLength(users.length - 1);
   await sweep('4 gifts shipped and delivered', users);
   const opsRes = await api.call('GET', '/ops/orders', { token: ops.token });
   opsRaw = opsRes.raw;
@@ -383,8 +395,16 @@ describe("a Santa sees only the receiver's nickname, tastes, budget, order-by da
         'nickname',
         'wishlist',
       ]);
-      if (body.myOrder)
-        expect(Object.keys(body.myOrder).sort()).toEqual(['orderId', 'product', 'status']);
+      if (body.myOrder) {
+        // `reaction` (id, label, emoji: no date) appears once the receiver has reacted.
+        const keys = Object.keys(body.myOrder).sort();
+        expect([
+          ['orderId', 'product', 'status'],
+          ['orderId', 'product', 'reaction', 'status'],
+        ]).toContainEqual(keys);
+        if (body.myOrder.reaction)
+          expect(Object.keys(body.myOrder.reaction).sort()).toEqual(['emoji', 'id', 'label']);
+      }
     }
   });
 });
@@ -447,7 +467,9 @@ describe('a receiver never receives anything that identifies their Santa', () =>
     expect([count('DELIVERED'), count('ON_ITS_WAY'), count('NONE')]).toEqual([1, 1, 4]);
     for (const b of bodies) {
       if (b.status === 'DELIVERED') {
-        expect(Object.keys(b).sort()).toEqual(['date', 'product', 'status']);
+        // the only delivered receiver in this phase has sent an unboxing reaction
+        expect(Object.keys(b).sort()).toEqual(['date', 'myReaction', 'product', 'status']);
+        expect(Object.keys(b.myReaction).sort()).toEqual(['emoji', 'id', 'label']);
       } else if (b.status === 'ON_ITS_WAY') {
         expect(Object.keys(b).sort()).toEqual(['date', 'status']);
       } else {

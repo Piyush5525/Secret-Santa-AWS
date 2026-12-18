@@ -7,3 +7,4 @@ export * from './constants/interestTags';
 export * from './constants/nicknames';
 export * from './constants/chat';
 export * from './constants/cities';
+export * from './constants/reactions';

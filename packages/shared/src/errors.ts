@@ -19,6 +19,9 @@ export const ERROR_CODES = [
   // Added in Stage 5 (not in the original list): login-code cooldown and a generic server error.
   'RATE_LIMITED',
   'INTERNAL_ERROR',
+  // Added with the unboxing reaction feature.
+  'NOT_DELIVERED',
+  'ALREADY_REACTED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -43,6 +46,8 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   REPAIR_REQUIRES_REDRAW: 409,
   RATE_LIMITED: 429,
   INTERNAL_ERROR: 500,
+  NOT_DELIVERED: 409,
+  ALREADY_REACTED: 409,
 };
 
 export const MIN_MEMBERS = 3;

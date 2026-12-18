@@ -6,6 +6,7 @@
 import { isCategory, type Category } from './constants/categories';
 import { CITIES, INDIAN_STATES, OTHER_CITY } from './constants/cities';
 import { isInterestTag, type InterestTag } from './constants/interestTags';
+import { isReactionId } from './constants/reactions';
 import { AppError } from './errors';
 import type { Preferences, PrivateInfo } from './types';
 
@@ -196,4 +197,17 @@ export function validateProductId(input: unknown): string {
   const id = text(b.productId, 1, 80);
   if (!id) reject({ productId: 'Pick a product.' });
   return id!;
+}
+
+/* ----------------------------- reactions ---------------------------- */
+
+/** `{ reactionId }` and nothing else: the id must be one of the fixed REACTIONS. */
+export function validateReaction(input: unknown): string {
+  const b = asObject(input);
+  const extra = Object.keys(b).filter((k) => k !== 'reactionId');
+  if (extra.length > 0) reject({ body: 'Send only a reactionId.' });
+  if (typeof b.reactionId !== 'string' || !isReactionId(b.reactionId)) {
+    reject({ reactionId: 'Pick one of the reactions.' });
+  }
+  return b.reactionId as string;
 }

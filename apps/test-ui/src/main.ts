@@ -184,6 +184,7 @@ interface Constants {
   chatQuestions: Array<Named & { answers: Named[] }>;
   stickers: Named[];
   eventCheers: Named[];
+  reactions: Array<{ id: string; label: string; emoji: string }>;
 }
 
 async function main(): Promise<void> {
@@ -220,7 +221,7 @@ async function main(): Promise<void> {
   buildEvents();
   buildProfile(c, pairs);
   buildOrganizer();
-  buildMatch();
+  buildMatch(c);
   buildChats(c);
   buildNotifications();
   buildLeave();
@@ -517,7 +518,7 @@ function buildOrganizer(): void {
 
 /* ---- my match, catalog, suggestions, order, incoming ---- */
 
-function buildMatch(): void {
+function buildMatch(c: Constants): void {
   const box = section('My match, gifts and orders');
   action(box, 'match', 'My match', () => api.match(eventId()));
 
@@ -562,6 +563,15 @@ function buildMatch(): void {
 
   const incoming = section('Incoming gift (as the receiver)');
   action(incoming, 'incoming', 'My incoming gift', () => api.incoming(eventId()));
+  select(
+    incoming,
+    'reaction',
+    'Unboxing reaction',
+    c.reactions.map((r): [string, string] => [r.id, `${r.emoji} ${r.label}`]),
+  );
+  action(incoming, 'react', 'Send my reaction (after delivery)', () =>
+    api.react(eventId(), get('reaction')),
+  );
 }
 
 /* ---- chats: dropdowns only, never a text box ---- */
