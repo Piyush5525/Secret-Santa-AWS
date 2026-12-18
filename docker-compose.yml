@@ -1,0 +1,15 @@
+# OPTIONAL. `npm run dev` does NOT use this; it runs the DynamoDB Local jar (scripts/dynamodb-local.mjs).
+# Use it only if you prefer Docker: `docker compose up -d`, then run the API without `npm run dev`'s DB step.
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    container_name: secret-santa-dynamodb
+    command: ['-jar', 'DynamoDBLocal.jar', '-sharedDb', '-dbPath', '/home/dynamodblocal/data']
+    user: root
+    ports:
+      - '8000:8000'
+    volumes:
+      - dynamo-data:/home/dynamodblocal/data
+
+volumes:
+  dynamo-data:

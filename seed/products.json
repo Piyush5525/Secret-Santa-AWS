@@ -1,0 +1,482 @@
+[
+  {
+    "productId": "books-01",
+    "title": "Bestselling Fiction Paperback",
+    "category": "Books",
+    "priceInr": 199,
+    "imagePath": "/images/books-01.svg",
+    "tags": ["reading"]
+  },
+  {
+    "productId": "books-02",
+    "title": "Illustrated Travel Journal Book",
+    "category": "Books",
+    "priceInr": 449,
+    "imagePath": "/images/books-02.svg",
+    "tags": ["travel", "journaling"]
+  },
+  {
+    "productId": "books-03",
+    "title": "Everyday Indian Feasts Cookbook",
+    "category": "Books",
+    "priceInr": 649,
+    "imagePath": "/images/books-03.svg",
+    "tags": ["cooking", "reading"]
+  },
+  {
+    "productId": "books-04",
+    "title": "Manga Starter Box Set",
+    "category": "Books",
+    "priceInr": 899,
+    "imagePath": "/images/books-04.svg",
+    "tags": ["anime", "reading"]
+  },
+  {
+    "productId": "books-05",
+    "title": "Coffee Table Photography Book",
+    "category": "Books",
+    "priceInr": 1499,
+    "imagePath": "/images/books-05.svg",
+    "tags": ["photography", "travel"]
+  },
+  {
+    "productId": "tech-01",
+    "title": "Cable Organiser Kit",
+    "category": "Tech gadgets",
+    "priceInr": 249,
+    "imagePath": "/images/tech-01.svg",
+    "tags": ["minimalism", "coding"]
+  },
+  {
+    "productId": "tech-02",
+    "title": "Mini Bluetooth Speaker",
+    "category": "Tech gadgets",
+    "priceInr": 499,
+    "imagePath": "/images/tech-02.svg",
+    "tags": ["music"]
+  },
+  {
+    "productId": "tech-03",
+    "title": "Smart LED Desk Lamp",
+    "category": "Tech gadgets",
+    "priceInr": 699,
+    "imagePath": "/images/tech-03.svg",
+    "tags": ["coding", "minimalism"]
+  },
+  {
+    "productId": "tech-04",
+    "title": "True Wireless Earbuds",
+    "category": "Tech gadgets",
+    "priceInr": 999,
+    "imagePath": "/images/tech-04.svg",
+    "tags": ["music", "gym"]
+  },
+  {
+    "productId": "tech-05",
+    "title": "Fitness Smart Band",
+    "category": "Tech gadgets",
+    "priceInr": 1499,
+    "imagePath": "/images/tech-05.svg",
+    "tags": ["gym", "yoga"]
+  },
+  {
+    "productId": "fashion-01",
+    "title": "Cotton Scrunchie Set",
+    "category": "Fashion",
+    "priceInr": 199,
+    "imagePath": "/images/fashion-01.svg",
+    "tags": ["fashion"]
+  },
+  {
+    "productId": "fashion-02",
+    "title": "Sneaker Care Kit",
+    "category": "Fashion",
+    "priceInr": 449,
+    "imagePath": "/images/fashion-02.svg",
+    "tags": ["sneakers"]
+  },
+  {
+    "productId": "fashion-03",
+    "title": "Canvas Tote Bag",
+    "category": "Fashion",
+    "priceInr": 649,
+    "imagePath": "/images/fashion-03.svg",
+    "tags": ["minimalism", "travel"]
+  },
+  {
+    "productId": "fashion-04",
+    "title": "Classic Aviator Sunglasses",
+    "category": "Fashion",
+    "priceInr": 899,
+    "imagePath": "/images/fashion-04.svg",
+    "tags": ["fashion", "travel"]
+  },
+  {
+    "productId": "fashion-05",
+    "title": "Leather Wallet and Belt Combo",
+    "category": "Fashion",
+    "priceInr": 1499,
+    "imagePath": "/images/fashion-05.svg",
+    "tags": ["fashion"]
+  },
+  {
+    "productId": "beauty-01",
+    "title": "Lip Balm Trio",
+    "category": "Beauty and skincare",
+    "priceInr": 199,
+    "imagePath": "/images/beauty-01.svg",
+    "tags": ["skincare"]
+  },
+  {
+    "productId": "beauty-02",
+    "title": "Vitamin C Face Serum",
+    "category": "Beauty and skincare",
+    "priceInr": 449,
+    "imagePath": "/images/beauty-02.svg",
+    "tags": ["skincare"]
+  },
+  {
+    "productId": "beauty-03",
+    "title": "Rose Face Mist and Roller",
+    "category": "Beauty and skincare",
+    "priceInr": 649,
+    "imagePath": "/images/beauty-03.svg",
+    "tags": ["skincare", "yoga"]
+  },
+  {
+    "productId": "beauty-04",
+    "title": "Spa Day Gift Box",
+    "category": "Beauty and skincare",
+    "priceInr": 899,
+    "imagePath": "/images/beauty-04.svg",
+    "tags": ["skincare", "candles"]
+  },
+  {
+    "productId": "beauty-05",
+    "title": "Premium Skincare Routine Set",
+    "category": "Beauty and skincare",
+    "priceInr": 1499,
+    "imagePath": "/images/beauty-05.svg",
+    "tags": ["skincare"]
+  },
+  {
+    "productId": "decor-01",
+    "title": "Mini Fairy Light String",
+    "category": "Home decor",
+    "priceInr": 199,
+    "imagePath": "/images/decor-01.svg",
+    "tags": ["minimalism"]
+  },
+  {
+    "productId": "decor-02",
+    "title": "Scented Soy Candle Jar",
+    "category": "Home decor",
+    "priceInr": 449,
+    "imagePath": "/images/decor-02.svg",
+    "tags": ["candles"]
+  },
+  {
+    "productId": "decor-03",
+    "title": "Macrame Wall Hanging",
+    "category": "Home decor",
+    "priceInr": 649,
+    "imagePath": "/images/decor-03.svg",
+    "tags": ["painting"]
+  },
+  {
+    "productId": "decor-04",
+    "title": "Ceramic Vase Set",
+    "category": "Home decor",
+    "priceInr": 899,
+    "imagePath": "/images/decor-04.svg",
+    "tags": ["gardening", "minimalism"]
+  },
+  {
+    "productId": "decor-05",
+    "title": "Framed Abstract Art Print",
+    "category": "Home decor",
+    "priceInr": 1499,
+    "imagePath": "/images/decor-05.svg",
+    "tags": ["painting"]
+  },
+  {
+    "productId": "stationery-01",
+    "title": "Rainbow Gel Pen Pack",
+    "category": "Stationery",
+    "priceInr": 199,
+    "imagePath": "/images/stationery-01.svg",
+    "tags": ["journaling"]
+  },
+  {
+    "productId": "stationery-02",
+    "title": "Dotted Bullet Journal",
+    "category": "Stationery",
+    "priceInr": 449,
+    "imagePath": "/images/stationery-02.svg",
+    "tags": ["journaling"]
+  },
+  {
+    "productId": "stationery-03",
+    "title": "Washi Tape and Sticker Kit",
+    "category": "Stationery",
+    "priceInr": 649,
+    "imagePath": "/images/stationery-03.svg",
+    "tags": ["journaling", "painting"]
+  },
+  {
+    "productId": "stationery-04",
+    "title": "Fountain Pen Gift Set",
+    "category": "Stationery",
+    "priceInr": 899,
+    "imagePath": "/images/stationery-04.svg",
+    "tags": ["journaling", "reading"]
+  },
+  {
+    "productId": "stationery-05",
+    "title": "Leather Desk Organiser Set",
+    "category": "Stationery",
+    "priceInr": 1499,
+    "imagePath": "/images/stationery-05.svg",
+    "tags": ["minimalism"]
+  },
+  {
+    "productId": "food-01",
+    "title": "Artisan Chocolate Bar Trio",
+    "category": "Food and chocolates",
+    "priceInr": 199,
+    "imagePath": "/images/food-01.svg",
+    "tags": ["baking"]
+  },
+  {
+    "productId": "food-02",
+    "title": "Gourmet Tea Sampler",
+    "category": "Food and chocolates",
+    "priceInr": 449,
+    "imagePath": "/images/food-02.svg",
+    "tags": ["tea"]
+  },
+  {
+    "productId": "food-03",
+    "title": "Single-Origin Coffee Beans Pack",
+    "category": "Food and chocolates",
+    "priceInr": 649,
+    "imagePath": "/images/food-03.svg",
+    "tags": ["coffee"]
+  },
+  {
+    "productId": "food-04",
+    "title": "Festive Mithai and Dry Fruit Box",
+    "category": "Food and chocolates",
+    "priceInr": 899,
+    "imagePath": "/images/food-04.svg",
+    "tags": ["cooking"]
+  },
+  {
+    "productId": "food-05",
+    "title": "Premium Chocolate Hamper",
+    "category": "Food and chocolates",
+    "priceInr": 1499,
+    "imagePath": "/images/food-05.svg",
+    "tags": ["baking", "coffee"]
+  },
+  {
+    "productId": "fitness-01",
+    "title": "Resistance Band Loop Set",
+    "category": "Fitness",
+    "priceInr": 199,
+    "imagePath": "/images/fitness-01.svg",
+    "tags": ["gym"]
+  },
+  {
+    "productId": "fitness-02",
+    "title": "Yoga Mat Strap and Towel",
+    "category": "Fitness",
+    "priceInr": 449,
+    "imagePath": "/images/fitness-02.svg",
+    "tags": ["yoga"]
+  },
+  {
+    "productId": "fitness-03",
+    "title": "Insulated Steel Water Bottle",
+    "category": "Fitness",
+    "priceInr": 649,
+    "imagePath": "/images/fitness-03.svg",
+    "tags": ["gym", "travel"]
+  },
+  {
+    "productId": "fitness-04",
+    "title": "Skipping Rope and Grip Combo",
+    "category": "Fitness",
+    "priceInr": 899,
+    "imagePath": "/images/fitness-04.svg",
+    "tags": ["gym", "football"]
+  },
+  {
+    "productId": "fitness-05",
+    "title": "Foam Roller and Massage Ball Kit",
+    "category": "Fitness",
+    "priceInr": 1499,
+    "imagePath": "/images/fitness-05.svg",
+    "tags": ["yoga", "gym"]
+  },
+  {
+    "productId": "music-01",
+    "title": "Guitar Picks and Capo Set",
+    "category": "Music",
+    "priceInr": 199,
+    "imagePath": "/images/music-01.svg",
+    "tags": ["guitar"]
+  },
+  {
+    "productId": "music-02",
+    "title": "Ukulele Tuner and Songbook",
+    "category": "Music",
+    "priceInr": 449,
+    "imagePath": "/images/music-02.svg",
+    "tags": ["guitar", "music"]
+  },
+  {
+    "productId": "music-03",
+    "title": "Vinyl Record Cleaning Kit",
+    "category": "Music",
+    "priceInr": 649,
+    "imagePath": "/images/music-03.svg",
+    "tags": ["music"]
+  },
+  {
+    "productId": "music-04",
+    "title": "Wired Studio Headphones",
+    "category": "Music",
+    "priceInr": 899,
+    "imagePath": "/images/music-04.svg",
+    "tags": ["music", "movies"]
+  },
+  {
+    "productId": "music-05",
+    "title": "Beginner Ukulele",
+    "category": "Music",
+    "priceInr": 1499,
+    "imagePath": "/images/music-05.svg",
+    "tags": ["guitar", "music"]
+  },
+  {
+    "productId": "games-01",
+    "title": "Deluxe Playing Cards Deck",
+    "category": "Games",
+    "priceInr": 199,
+    "imagePath": "/images/games-01.svg",
+    "tags": ["board games"]
+  },
+  {
+    "productId": "games-02",
+    "title": "Jigsaw Puzzle 500 Pieces",
+    "category": "Games",
+    "priceInr": 449,
+    "imagePath": "/images/games-02.svg",
+    "tags": ["puzzles"]
+  },
+  {
+    "productId": "games-03",
+    "title": "Table Cricket Game",
+    "category": "Games",
+    "priceInr": 649,
+    "imagePath": "/images/games-03.svg",
+    "tags": ["cricket", "board games"]
+  },
+  {
+    "productId": "games-04",
+    "title": "Puzzle Cube Trio",
+    "category": "Games",
+    "priceInr": 899,
+    "imagePath": "/images/games-04.svg",
+    "tags": ["puzzles", "gaming"]
+  },
+  {
+    "productId": "games-05",
+    "title": "Family Board Game Collection",
+    "category": "Games",
+    "priceInr": 1499,
+    "imagePath": "/images/games-05.svg",
+    "tags": ["board games", "gaming"]
+  },
+  {
+    "productId": "plants-01",
+    "title": "Succulent in Mini Pot",
+    "category": "Plants",
+    "priceInr": 199,
+    "imagePath": "/images/plants-01.svg",
+    "tags": ["gardening"]
+  },
+  {
+    "productId": "plants-02",
+    "title": "Money Plant in Ceramic Planter",
+    "category": "Plants",
+    "priceInr": 449,
+    "imagePath": "/images/plants-02.svg",
+    "tags": ["gardening"]
+  },
+  {
+    "productId": "plants-03",
+    "title": "Herb Garden Starter Kit",
+    "category": "Plants",
+    "priceInr": 649,
+    "imagePath": "/images/plants-03.svg",
+    "tags": ["gardening", "cooking"]
+  },
+  {
+    "productId": "plants-04",
+    "title": "Hanging Planter Duo with Plants",
+    "category": "Plants",
+    "priceInr": 899,
+    "imagePath": "/images/plants-04.svg",
+    "tags": ["gardening", "minimalism"]
+  },
+  {
+    "productId": "plants-05",
+    "title": "Indoor Plant Collection of Five",
+    "category": "Plants",
+    "priceInr": 1499,
+    "imagePath": "/images/plants-05.svg",
+    "tags": ["gardening"]
+  },
+  {
+    "productId": "handmade-01",
+    "title": "Hand-painted Bookmark Set",
+    "category": "Handmade",
+    "priceInr": 199,
+    "imagePath": "/images/handmade-01.svg",
+    "tags": ["painting", "reading"]
+  },
+  {
+    "productId": "handmade-02",
+    "title": "Hand-poured Aroma Candle",
+    "category": "Handmade",
+    "priceInr": 449,
+    "imagePath": "/images/handmade-02.svg",
+    "tags": ["candles"]
+  },
+  {
+    "productId": "handmade-03",
+    "title": "Crochet Plush Toy",
+    "category": "Handmade",
+    "priceInr": 649,
+    "imagePath": "/images/handmade-03.svg",
+    "tags": ["pets"]
+  },
+  {
+    "productId": "handmade-04",
+    "title": "Handwoven Storage Basket",
+    "category": "Handmade",
+    "priceInr": 899,
+    "imagePath": "/images/handmade-04.svg",
+    "tags": ["minimalism"]
+  },
+  {
+    "productId": "handmade-05",
+    "title": "Hand-painted Ceramic Mug Set",
+    "category": "Handmade",
+    "priceInr": 1499,
+    "imagePath": "/images/handmade-05.svg",
+    "tags": ["painting", "coffee", "tea"]
+  }
+]
