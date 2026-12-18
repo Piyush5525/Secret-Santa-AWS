@@ -31,6 +31,7 @@ import { organizerMembers } from './handlers/organizerMembers';
 import { organizerStats } from './handlers/organizerStats';
 import { placeOrder } from './handlers/placeOrder';
 import { postMessage } from './handlers/postMessage';
+import { postReaction } from './handlers/postReaction';
 import { putProfile } from './handlers/putProfile';
 import { putWishlist } from './handlers/putWishlist';
 import { readNotifications } from './handlers/readNotifications';
@@ -70,6 +71,7 @@ function routes(ctx: Context): Route[] {
     { method: 'GET', pattern: '/events/:id/me/suggestions', handler: getSuggestions },
     { method: 'POST', pattern: '/events/:id/me/order', handler: placeOrder },
     { method: 'GET', pattern: '/events/:id/me/incoming', handler: getIncoming },
+    { method: 'POST', pattern: '/events/:id/me/incoming/reaction', handler: postReaction },
     { method: 'POST', pattern: '/events/:id/me/leave', handler: leaveEvent },
     { method: 'GET', pattern: '/events/:id/threads/:thread/messages', handler: listMessages },
     { method: 'POST', pattern: '/events/:id/threads/:thread/messages', handler: postMessage },

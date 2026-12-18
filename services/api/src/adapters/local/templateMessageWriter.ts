@@ -79,6 +79,13 @@ export const TEMPLATES: Record<Exclude<MessageKind, 'COUNTDOWN'>, string[]> & {
   ORDER_SHIPPED: ['Your gift is on its way to your receiver.'],
   ORDER_DELIVERED: ['Your gift was delivered. Shh, it is still a secret!'],
   GIFT_SHIPPED: ['Your gift has left the workshop and is heading your way.'],
+  GIFT_REACTION: [
+    'Your receiver just unboxed your gift and sent a reaction! Open the app to see it.',
+    'Ho ho ho! Your gift got a reaction. Peek at your match to see how it landed.',
+    'The verdict is in: your receiver reacted to your gift. Go take a look!',
+    'Mission accomplished, Santa! Your gift was unboxed and got a reaction.',
+    'Psst, Santa! Someone loved unwrapping your surprise. Check their reaction in the app.',
+  ],
 };
 
 /** Variants for the day gift day arrives (the countdown phrase makes no sense for 0 days). */

@@ -272,6 +272,19 @@ const ENDPOINTS: EndpointDoc[] = [
     notes: [
       'It stays `NONE` while the order is only PLACED: nothing a receiver sees may happen at the moment their Santa clicks "order". It becomes `ON_ITS_WAY` when the gift is packed (by the fulfilment simulator or ops).',
       '`date` is the day of the latest step in India time (`YYYY-MM-DD`). There is never a time of day, and nothing about the giver.',
+      '`myReaction` appears once I have reacted to the delivered gift (see the next endpoint).',
+    ],
+  },
+  {
+    key: 'POST /events/:id/me/incoming/reaction',
+    section: 'My match and gifts',
+    who: 'member',
+    summary:
+      'Unboxing reaction: once my gift is `DELIVERED`, I tap one of the fixed reactions (`GET /constants` → `reactions`). My Santa is notified and sees it on `GET /events/:id/me/match` as `myOrder.reaction`.',
+    notes: [
+      'Body is exactly `{ reactionId }`. Anything else is `VALIDATION_ERROR`; there is no free text.',
+      'Once per gift (`ALREADY_REACTED`), and only after delivery (`NOT_DELIVERED`).',
+      'Returns my incoming-gift view with `myReaction`. Nothing about the Santa, and the Santa sees no date for the reaction.',
     ],
   },
   {
@@ -405,6 +418,8 @@ const ERROR_MEANING: Record<ErrorCode, string> = {
     'Leaving now would leave fewer than 3 people, so the exchange cannot be repaired automatically.',
   RATE_LIMITED: 'Too many login-code requests: wait for `Retry-After` seconds.',
   INTERNAL_ERROR: 'Something went wrong on the server.',
+  NOT_DELIVERED: 'Your gift has not been delivered yet, so you cannot react to it.',
+  ALREADY_REACTED: 'You have already reacted to this gift (one reaction per gift).',
 };
 
 /* -------------------------------- recording the story -------------------------------- */
@@ -1004,6 +1019,29 @@ async function playStory(): Promise<Map<string, Example[]>> {
       riyasReceiver,
       'GET',
       `/events/${eventId}/me/incoming`,
+    );
+    await show(
+      'POST /events/:id/me/incoming/reaction',
+      'The receiver reacts to the unboxed gift',
+      riyasReceiver,
+      'POST',
+      `/events/${eventId}/me/incoming/reaction`,
+      { reactionId: 'loved-it' },
+    );
+    await show(
+      'POST /events/:id/me/incoming/reaction',
+      'A second reaction is refused',
+      riyasReceiver,
+      'POST',
+      `/events/${eventId}/me/incoming/reaction`,
+      { reactionId: 'big-hug' },
+    );
+    await show(
+      'GET /events/:id/me/match',
+      'The Santa sees the reaction on their order',
+      riya,
+      'GET',
+      `/events/${eventId}/me/match`,
     );
     await show(
       'POST /dev/jobs/reminders/run',

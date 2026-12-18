@@ -48,6 +48,8 @@ For the frontend developer. Base URL locally: `http://localhost:4000`. Everythin
 | 409 | `REPAIR_REQUIRES_REDRAW` | Leaving now would leave fewer than 3 people, so the exchange cannot be repaired automatically. |
 | 429 | `RATE_LIMITED` | Too many login-code requests: wait for `Retry-After` seconds. |
 | 500 | `INTERNAL_ERROR` | Something went wrong on the server. |
+| 409 | `NOT_DELIVERED` | Your gift has not been delivered yet, so you cannot react to it. |
+| 409 | `ALREADY_REACTED` | You have already reacted to this gift (one reaction per gift). |
 
 ### A typical flow
 
@@ -88,6 +90,7 @@ For the frontend developer. Base URL locally: `http://localhost:4000`. Everythin
 | `GET /events/:id/me/suggestions` | member |
 | `POST /events/:id/me/order` | member |
 | `GET /events/:id/me/incoming` | member |
+| `POST /events/:id/me/incoming/reaction` | member |
 | `POST /events/:id/me/leave` | member |
 | `GET /events/:id/threads/:thread/messages` | member |
 | `POST /events/:id/threads/:thread/messages` | member |
@@ -329,6 +332,19 @@ Response `200 OK`:
       "id": "cheer-cant-wait",
       "label": "Can't wait!"
     }
+  ],
+  "reactions": [
+    {
+      "id": "loved-it",
+      "label": "Loved it!",
+      "emoji": "😍"
+    },
+    {
+      "id": "so-me",
+      "label": "This is so me!",
+      "emoji": "🤩"
+    },
+    "... 6 more"
   ]
 }
 ```
@@ -890,7 +906,7 @@ Response `200 OK`:
 **Afterwards, the organizer sees who left (by real name)** (as Riya (the organizer))
 
 ```http
-GET /events/0078876e-dc54-418b-9519-b03851b5ce09/organizer/members HTTP/1.1
+GET /events/9344e69f-bcfc-44c1-8806-fad9d485737e/organizer/members HTTP/1.1
 Authorization: Bearer <token>
 ```
 
@@ -900,13 +916,13 @@ Response `200 OK`:
 {
   "members": [
     {
-      "memberId": "9104c8e3-7992-492a-8211-f3c4ef9a8b28",
+      "memberId": "563536ca-a54d-4f84-aab4-65dd17630649",
       "realName": "Arjun Nair",
       "profileDone": true,
       "status": "LEFT"
     },
     {
-      "memberId": "eb5a0114-d31a-40c1-b0a4-957590adfd0a",
+      "memberId": "1952b701-fd7b-41ef-9d3c-1c7bb0e3e075",
       "realName": "Kabir Mehta",
       "profileDone": true,
       "status": "ACTIVE"
@@ -1398,6 +1414,61 @@ Response `200 OK`:
 }
 ```
 
+**The Santa sees the reaction on their order** (as Riya (the organizer))
+
+```http
+GET /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/me/match HTTP/1.1
+Authorization: Bearer <token>
+```
+
+Response `200 OK`:
+
+```json
+{
+  "receiver": {
+    "nickname": "Minty Nutcracker",
+    "likes": [
+      "Home decor",
+      "Plants",
+      "Handmade"
+    ],
+    "dislikes": [
+      "Tech gadgets",
+      "Games",
+      "Fitness"
+    ],
+    "interestTags": [
+      "gardening",
+      "painting",
+      "tea"
+    ],
+    "wishlist": []
+  },
+  "budgetInr": 1000,
+  "orderBy": "2026-12-18",
+  "myOrder": {
+    "orderId": "2a62b5b2-9cb5-4515-b64d-c0dd9c4cf592",
+    "status": "DELIVERED",
+    "product": {
+      "productId": "decor-04",
+      "title": "Ceramic Vase Set",
+      "category": "Home decor",
+      "priceInr": 899,
+      "imageUrl": "/images/decor-04.svg",
+      "tags": [
+        "gardening",
+        "minimalism"
+      ]
+    },
+    "reaction": {
+      "id": "loved-it",
+      "label": "Loved it!",
+      "emoji": "😍"
+    }
+  }
+}
+```
+
 ### `GET /events/:id/me/catalog`
 
 **Who:** member
@@ -1603,6 +1674,7 @@ The gift coming to me: `NONE`, `ON_ITS_WAY` or `DELIVERED`. The product is only 
 
 - It stays `NONE` while the order is only PLACED: nothing a receiver sees may happen at the moment their Santa clicks "order". It becomes `ON_ITS_WAY` when the gift is packed (by the fulfilment simulator or ops).
 - `date` is the day of the latest step in India time (`YYYY-MM-DD`). There is never a time of day, and nothing about the giver.
+- `myReaction` appears once I have reacted to the delivered gift (see the next endpoint).
 
 **The receiver: nothing visible yet (the order is only placed)** (as Meera)
 
@@ -1658,6 +1730,76 @@ Response `200 OK`:
       "gardening",
       "minimalism"
     ]
+  }
+}
+```
+
+### `POST /events/:id/me/incoming/reaction`
+
+**Who:** member
+
+Unboxing reaction: once my gift is `DELIVERED`, I tap one of the fixed reactions (`GET /constants` → `reactions`). My Santa is notified and sees it on `GET /events/:id/me/match` as `myOrder.reaction`.
+
+- Body is exactly `{ reactionId }`. Anything else is `VALIDATION_ERROR`; there is no free text.
+- Once per gift (`ALREADY_REACTED`), and only after delivery (`NOT_DELIVERED`).
+- Returns my incoming-gift view with `myReaction`. Nothing about the Santa, and the Santa sees no date for the reaction.
+
+**The receiver reacts to the unboxed gift** (as Meera)
+
+```http
+POST /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/me/incoming/reaction HTTP/1.1
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "reactionId": "loved-it"
+}
+```
+
+Response `200 OK`:
+
+```json
+{
+  "status": "DELIVERED",
+  "date": "2026-12-10",
+  "product": {
+    "productId": "decor-04",
+    "title": "Ceramic Vase Set",
+    "category": "Home decor",
+    "priceInr": 899,
+    "imageUrl": "/images/decor-04.svg",
+    "tags": [
+      "gardening",
+      "minimalism"
+    ]
+  },
+  "myReaction": {
+    "id": "loved-it",
+    "label": "Loved it!",
+    "emoji": "😍"
+  }
+}
+```
+
+**A second reaction is refused** (as Meera)
+
+```http
+POST /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/me/incoming/reaction HTTP/1.1
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "reactionId": "big-hug"
+}
+```
+
+Response `409 Conflict`:
+
+```json
+{
+  "error": {
+    "code": "ALREADY_REACTED",
+    "message": "You have already reacted to this gift."
   }
 }
 ```
@@ -1730,7 +1872,7 @@ Response `409 Conflict`:
 **A member leaves after the draw (nothing had shipped, so the loop is repaired)** (as Arjun)
 
 ```http
-POST /events/0078876e-dc54-418b-9519-b03851b5ce09/me/leave HTTP/1.1
+POST /events/9344e69f-bcfc-44c1-8806-fad9d485737e/me/leave HTTP/1.1
 Authorization: Bearer <token>
 ```
 

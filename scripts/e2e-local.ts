@@ -570,8 +570,17 @@ async function run(stack: Awaited<ReturnType<typeof startStack>>) {
       201,
       `${f.def.first} says thanks`,
     );
+    const reacted = await f.api.react(eventId, 'loved-it');
+    expectStatus(reacted, 200, `${f.def.first} sends an unboxing reaction`);
+    check(reacted.body.myReaction?.id === 'loved-it', `${f.def.first} sees their own reaction`);
+    expectStatus(await f.api.react(eventId, 'big-hug'), 409, `${f.def.first} cannot react twice`);
   }
   for (const f of remaining) {
+    const myOrder = (await f.api.match(eventId)).body.myOrder;
+    check(
+      myOrder?.reaction?.id === 'loved-it' && Object.keys(myOrder.reaction).length === 3,
+      `${f.def.first} (as Santa) sees the unboxing reaction, with no date`,
+    );
     const thanks = (await f.api.messages(eventId, 'to-my-receiver')).body.messages;
     check(
       thanks.some((m: any) => m.stickerId === 'thank-you-santa' && m.fromRole === 'RECEIVER'),
@@ -593,7 +602,7 @@ async function run(stack: Awaited<ReturnType<typeof startStack>>) {
     stats3.delivered === 5 && stats3.placed === 0 && stats3.shipped === 0,
     'organizer stats: 5 delivered',
   );
-  step('all five gifts delivered; thank-yous and notifications as expected');
+  step('all five gifts delivered; thank-yous, unboxing reactions and notifications as expected');
 
   /* ----------------------------------------------------------------- 10. ops */
   console.log('10. Ops and demo helpers');

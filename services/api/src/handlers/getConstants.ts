@@ -6,6 +6,7 @@ import {
   INDIAN_STATES,
   INTEREST_TAGS,
   OTHER_CITY,
+  REACTIONS,
   STICKERS,
 } from '@sss/shared';
 import { ok } from '../http';
@@ -22,5 +23,6 @@ export const getConstants = publicRoute('getConstants', async () =>
     chatQuestions: CHAT_QUESTIONS,
     stickers: STICKERS,
     eventCheers: EVENT_CHEERS,
+    reactions: REACTIONS,
   }),
 );
