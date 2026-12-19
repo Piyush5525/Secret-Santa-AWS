@@ -12,6 +12,9 @@ import { DeleteCommand, GetCommand, PutCommand, type DynamoDBDocumentClient } fr
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { AppError, isOtpCode, normalizeEmail } from '@sss/shared';
 import type { AuthProvider, Session, TokenClaims } from '../../ports/auth';
+import type { Mailer } from '../../ports/mailer';
+import { authCodeKey } from '../../authTriggers';
+import { otpEmailHtml, otpEmailSubject, otpEmailText } from '../../services/otpEmail';
 
 export interface CognitoAuthOptions {
   userPoolId: string;
@@ -22,10 +25,15 @@ export interface CognitoAuthOptions {
   /** Where the Cognito challenge session lives between "send code" and "verify code". */
   doc: DynamoDBDocumentClient;
   tableName: string;
+  /** Sends the login code. Must be a real mailer: a failure has to reach the user, not a log. */
+  mailer: Mailer | undefined;
 }
 
-/** Cognito's auth session is valid for 3 minutes; keep ours just as long. */
-const SESSION_TTL_MS = 3 * 60 * 1000;
+/** Cognito's auth session validity (set on the app client); keep ours the same. */
+const SESSION_TTL_MS = 5 * 60 * 1000;
+const CODE_MINUTES = 5;
+/** Minimum gap between two code emails to the same address (matches the web app's Resend timer). */
+const RESEND_MS = 30_000;
 
 /**
  * Passwordless email login with Amazon Cognito (CUSTOM_AUTH flow with Lambda triggers, see authTriggers.ts).
@@ -52,6 +60,23 @@ export class CognitoAuthProvider implements AuthProvider {
 
   async startOtp(emailInput: string): Promise<void> {
     const email = this.requireEmail(emailInput);
+
+    // One code per 30 seconds per email, enforced in the table so every Lambda instance agrees.
+    // (A second email would silently replace the first code, and the first email would then look
+    // valid but fail.)
+    const existing = await this.opts.doc.send(
+      new GetCommand({ TableName: this.opts.tableName, Key: { PK: this.sessionKey(email), SK: 'SESSION' } }),
+    );
+    const sentAt = (existing.Item as { createdAt?: number } | undefined)?.createdAt ?? 0;
+    const waitS = Math.ceil((sentAt + RESEND_MS - Date.now()) / 1000);
+    if (waitS > 0) {
+      throw new AppError(
+        'RATE_LIMITED',
+        `Please wait ${waitS} seconds before asking for another code.`,
+        { retryAfterSeconds: waitS },
+      );
+    }
+
     await this.ensureUser(email);
 
     const res = await this.cognito.send(
@@ -71,10 +96,20 @@ export class CognitoAuthProvider implements AuthProvider {
           PK: this.sessionKey(email),
           SK: 'SESSION',
           session: res.Session,
+          createdAt: Date.now(),
           expiresAt: Date.now() + SESSION_TTL_MS,
         },
       }),
     );
+    try {
+      await this.emailCode(email);
+    } catch (err) {
+      // Nothing was sent, so do not make the person wait out the resend gap.
+      await this.opts.doc.send(
+        new DeleteCommand({ TableName: this.opts.tableName, Key: { PK: this.sessionKey(email), SK: 'SESSION' } }),
+      );
+      throw err;
+    }
   }
 
   async verifyOtp(emailInput: string, code: string): Promise<Session> {
@@ -85,10 +120,10 @@ export class CognitoAuthProvider implements AuthProvider {
     const stored = await this.opts.doc.send(
       new GetCommand({ TableName: this.opts.tableName, Key: key }),
     );
-    const item = stored.Item as { session?: string; expiresAt?: number } | undefined;
+    const item = stored.Item as
+      | { session?: string; expiresAt?: number; createdAt?: number }
+      | undefined;
     if (!item?.session || (item.expiresAt ?? 0) < Date.now()) throw this.wrongCode();
-    // A session works once: remove it before trying the code, so a wrong guess needs a new code.
-    await this.opts.doc.send(new DeleteCommand({ TableName: this.opts.tableName, Key: key }));
 
     let result;
     try {
@@ -101,10 +136,26 @@ export class CognitoAuthProvider implements AuthProvider {
         }),
       );
     } catch {
+      // Cognito gave up on this session (too many wrong tries, or it was already used).
+      await this.opts.doc.send(new DeleteCommand({ TableName: this.opts.tableName, Key: key }));
       throw this.wrongCode();
     }
     const auth = result.AuthenticationResult;
-    if (!auth?.IdToken) throw this.wrongCode();
+    if (!auth?.IdToken) {
+      // Wrong code: Cognito hands back a fresh session for the next try (3 tries per code).
+      // Keep it, so a typo does not force the person to ask for a whole new email.
+      if (result.Session) {
+        await this.opts.doc.send(
+          new PutCommand({
+            TableName: this.opts.tableName,
+            Item: { ...item, PK: key.PK, SK: key.SK, session: result.Session },
+          }),
+        );
+      }
+      throw this.wrongCode();
+    }
+    // Signed in: the session is spent.
+    await this.opts.doc.send(new DeleteCommand({ TableName: this.opts.tableName, Key: key }));
     const expiresAt = new Date(Date.now() + (auth.ExpiresIn ?? 3600) * 1000).toISOString();
     return { token: auth.IdToken, expiresAt };
   }
@@ -121,6 +172,28 @@ export class CognitoAuthProvider implements AuthProvider {
   }
 
   /* ----------------------------------------------------------------------- */
+
+  /** Picks up the code the trigger just made and emails it (the API has time the trigger lacks). */
+  private async emailCode(email: string): Promise<void> {
+    const key = { PK: authCodeKey(email), SK: 'CODE' };
+    const got = await this.opts.doc.send(
+      new GetCommand({ TableName: this.opts.tableName, Key: key, ConsistentRead: true }),
+    );
+    const code = (got.Item as { code?: string } | undefined)?.code;
+    // Remove it straight away: the code should live in the table for seconds, not minutes.
+    await this.opts.doc.send(new DeleteCommand({ TableName: this.opts.tableName, Key: key }));
+    if (!code || !this.opts.mailer) {
+      throw new AppError('INTERNAL_ERROR', 'Could not send the code. Please try again.');
+    }
+    await this.opts.mailer.send({
+      to: email,
+      subject: otpEmailSubject(code),
+      text: code,
+      html: otpEmailHtml(code, CODE_MINUTES),
+      plainText: otpEmailText(code, CODE_MINUTES),
+      kind: 'OTP',
+    });
+  }
 
   /** Creates the Cognito user on first login (no invitation email), and adds ops staff to "ops". */
   private async ensureUser(email: string): Promise<void> {

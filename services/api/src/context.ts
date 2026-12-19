@@ -73,6 +73,7 @@ function makeAuth(config: AppConfig, mailer: Mailer, overrides: Partial<Context>
       opsEmails: config.opsEmails,
       doc: createClients(config).doc,
       tableName: config.tableName,
+      mailer: smtpMailerFromEnv(),
     });
   }
   return new LocalAuthProvider({

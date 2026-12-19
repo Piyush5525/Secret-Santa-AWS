@@ -16,6 +16,7 @@ Live site: https://main.d2wyo9gjb5ph8j.amplifyapp.com (Amplify Hosting, served t
 Redeploy after a code change: `powershell -File deploy/deploy.ps1` (`-Target api` or `-Target web` for one half).
 
 Notes
-- Login codes are emailed through the SMTP account configured in the `sss-auth-triggers` environment (Gmail SMTP).
-  Cognito's own email sender and SES are not used (new-account limits); moving to SES later only needs the trigger changed.
+- Login flow: `sss-auth-triggers` only makes the code and parks it in DynamoDB for a moment (Cognito allows triggers 5 s);
+  `sss-api` then emails it through the SMTP account in its environment (Gmail SMTP) and deletes it. One code per email per 30 s,
+  3 tries per code, 5-minute session. Cognito's own email sender and SES are not used (new-account limits).
 - `OPS_EMAILS` (Lambda environment of `sss-api`) lists the emails that get the fulfilment "ops" role.
