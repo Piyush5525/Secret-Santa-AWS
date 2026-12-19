@@ -10,13 +10,25 @@ export interface InviteDetails {
   note?: string;
 }
 
-export type InviteTone = 'classic' | 'hype' | 'mystery';
+export type InviteTone = 'festive' | 'classic' | 'hype' | 'mystery';
 
 export const INVITE_TONES: { id: InviteTone; label: string; emoji: string; blurb: string }[] = [
+  { id: 'festive', label: 'Festive & magical', emoji: '🎅🏻', blurb: 'The full Christmas announcement, with every detail' },
   { id: 'classic', label: 'Classic & cosy', emoji: '🎄', blurb: 'Warm, like a card on the mantelpiece' },
   { id: 'hype', label: 'Fun & hype', emoji: '🎉', blurb: 'Loud, excited, group-chat energy' },
   { id: 'mystery', label: 'Mysterious', emoji: '🤫', blurb: 'Whispers, secrets and a sealed envelope' },
 ];
+
+/** "Friday, 25th December 2026" */
+function longDay(day: string): string {
+  const d = new Date(`${day}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return formatDay(day, true);
+  const n = d.getDate();
+  const suffix = n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th';
+  const weekday = d.toLocaleDateString('en-GB', { weekday: 'long' });
+  const month = d.toLocaleDateString('en-GB', { month: 'long' });
+  return `${weekday}, ${n}${suffix} ${month} ${d.getFullYear()}`;
+}
 
 /** Longest personal note we add, so the message stays short enough to read in a chat. */
 export const NOTE_MAX = 120;
@@ -32,11 +44,45 @@ const facts = ({ budgetInr, giftDay }: InviteDetails, budgetIcon: string, dayIco
  * (*bold*, _italic_) so it reads like a card in the chat. The first line is what shows in
  * notifications and chat previews, so each tone opens with its hook.
  */
-export function whatsappInviteText(d: InviteDetails, tone: InviteTone = 'classic'): string {
+export function whatsappInviteText(d: InviteDetails, tone: InviteTone = 'festive'): string {
   const name = d.eventName.trim();
   const note = d.note?.trim().slice(0, NOTE_MAX);
   const lines: string[] = [];
   if (note) lines.push(note, ``);
+
+  if (tone === 'festive') {
+    const year = d.giftDay ? d.giftDay.slice(0, 4) : String(new Date().getFullYear());
+    lines.push(
+      `🎅🏻🎄 *HO HO HO! SOMETHING MAGICAL IS COMING!* 🎄🎅🏻`,
+      `✨🎁 *SECRET SANTA ${year} IS HERE!* 🎁✨`,
+      ``,
+      `Get ready for a little mystery, lots of surprises and some Christmas magic! ❤️`,
+      `Imagine receiving a surprise gift from someone who knows exactly what might make you smile! 👀🎀`,
+      ``,
+      `🎄 *HERE'S HOW IT WORKS:*`,
+      ...(name ? [`🎉 Circle: *${name}*`] : []),
+      ...(d.budgetInr ? [`💰 Gift Budget: *Up to ${inr(d.budgetInr)}*`] : []),
+      ...(d.giftDay ? [`📅 Gift Exchange Day: *${longDay(d.giftDay)}*`] : []),
+      `🎁 Your Mission: Pick a thoughtful gift for your secret match!`,
+      `🤫 The Mystery: Nobody knows who's gifting whom until the big reveal!`,
+      ``,
+      `✨ *HOW TO JOIN?*`,
+      `1. Fill in your wishlist.`,
+      `2. Get your Secret Santa match.`,
+      `3. Pick a gift they'll absolutely love.`,
+      `4. Keep your identity a *SECRET!* 🤭`,
+      ``,
+      `🔗 *JOIN THE CHRISTMAS FUN HERE:*`,
+      d.link,
+      `🔑 *ROOM CODE:* \`${d.code}\``,
+      ``,
+      `🎅🏻 Don't be the one missing out on the Christmas excitement!`,
+      `_One mystery. One surprise. One unforgettable Christmas!_ ❤️🎄`,
+      ``,
+      `_Secret Santa, Sorted — A little mystery, a lot of Christmas magic._ ✨`,
+    );
+    return lines.join('\n');
+  }
 
   if (tone === 'hype') {
     lines.push(

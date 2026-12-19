@@ -24,7 +24,8 @@ async function copyText(text: string) {
 /** Renders WhatsApp formatting (*bold*, _italic_) and links the way the chat will show them. */
 function WhatsAppFormatted({ text }: { text: string }) {
   const render = (line: string): ReactNode[] =>
-    line.split(/(\*[^*\n]+\*|_[^_\n]+_|https?:\/\/\S+)/g).map((part, i) => {
+    line.split(/(\*[^*\n]+\*|_[^_\n]+_|`[^`\n]+`|https?:\/\/\S+)/g).map((part, i) => {
+      if (/^`[^`]+`$/.test(part)) return <code key={i} className={s.waCode}>{part.slice(1, -1)}</code>;
       if (/^\*[^*]+\*$/.test(part)) return <strong key={i}>{part.slice(1, -1)}</strong>;
       if (/^_[^_]+_$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>;
       if (/^https?:\/\//.test(part)) return <span key={i} className={s.waLink}>{part}</span>;
@@ -46,7 +47,7 @@ export function SharePanel({ code, eventName, budgetInr, giftDay }: { code: stri
   const [copied, setCopied] = useState(false);
   const [waOpen, setWaOpen] = useState(false);
   const [msgCopied, setMsgCopied] = useState(false);
-  const [tone, setTone] = useState<InviteTone>('classic');
+  const [tone, setTone] = useState<InviteTone>('festive');
   const [note, setNote] = useState('');
   const [burst, setBurst] = useState(0);
   const link = inviteLink(code);
