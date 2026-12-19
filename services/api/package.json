@@ -10,6 +10,10 @@
     "@aws-sdk/client-dynamodb": "^3.1193.0",
     "@aws-sdk/lib-dynamodb": "^3.1193.0",
     "@sss/core": "*",
-    "@sss/shared": "*"
+    "@sss/shared": "*",
+    "nodemailer": "^10.6.8"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.2"
   }
 }

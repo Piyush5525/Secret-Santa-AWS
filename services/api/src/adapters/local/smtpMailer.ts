@@ -27,6 +27,30 @@ export class SmtpMailer implements Mailer {
   }
 }
 
+/**
+ * Sends with `primary` (SMTP); if that fails (wrong app password, no network, Gmail limits), logs
+ * why and hands the message to `fallback` (the terminal) instead, so a local login never gets
+ * stuck on a mail problem.
+ */
+export class MailerWithFallback implements Mailer {
+  constructor(
+    private readonly primary: Mailer,
+    private readonly fallback: Mailer,
+    private readonly log: (line: string) => void = (line) => console.error(line),
+  ) {}
+
+  async send(message: MailMessage): Promise<void> {
+    try {
+      await this.primary.send(message);
+    } catch (err) {
+      this.log(
+        `[mail] could not send the email (${err instanceof Error ? err.message : String(err)}); printing it in the terminal instead`,
+      );
+      await this.fallback.send(message);
+    }
+  }
+}
+
 /** Returns an SmtpMailer when SMTP_HOST/SMTP_USER/SMTP_PASS are set, otherwise undefined. */
 export function smtpMailerFromEnv(env: NodeJS.ProcessEnv = process.env): SmtpMailer | undefined {
   const { SMTP_HOST, SMTP_USER, SMTP_PASS } = env;
