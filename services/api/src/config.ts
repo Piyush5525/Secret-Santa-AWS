@@ -1,6 +1,10 @@
 /** All configuration comes from environment variables. Nothing is hardcoded. */
 export interface AppConfig {
-  appEnv: 'local';
+  /** "local" = DynamoDB Local + terminal OTP; "aws" = Cognito + Lambda. */
+  appEnv: 'local' | 'aws';
+  /** Cognito user pool and app client (APP_ENV=aws only). */
+  cognitoUserPoolId?: string;
+  cognitoClientId?: string;
   port: number;
   tableName: string;
   /** DynamoDB Local URL. Leave unset to talk to real Amazon DynamoDB later. */
@@ -29,15 +33,18 @@ export function loadDbConfig(env: Env = process.env): DbConfig {
     region: env.AWS_REGION ?? 'ap-south-1',
   };
   if (env.DYNAMO_ENDPOINT) config.dynamoEndpoint = env.DYNAMO_ENDPOINT;
-  if (env.AWS_ACCESS_KEY_ID) config.accessKeyId = env.AWS_ACCESS_KEY_ID;
-  if (env.AWS_SECRET_ACCESS_KEY) config.secretAccessKey = env.AWS_SECRET_ACCESS_KEY;
+  // Temporary credentials (Lambda sets a session token) must go through the SDK's own chain.
+  if (!env.AWS_SESSION_TOKEN) {
+    if (env.AWS_ACCESS_KEY_ID) config.accessKeyId = env.AWS_ACCESS_KEY_ID;
+    if (env.AWS_SECRET_ACCESS_KEY) config.secretAccessKey = env.AWS_SECRET_ACCESS_KEY;
+  }
   return config;
 }
 
 export function loadConfig(env: Env = process.env): AppConfig {
   const appEnv = env.APP_ENV ?? 'local';
-  if (appEnv !== 'local')
-    throw new Error(`APP_ENV=${appEnv} is not supported yet; only "local" works.`);
+  if (appEnv !== 'local' && appEnv !== 'aws')
+    throw new Error(`APP_ENV=${appEnv} is not supported; use "local" or "aws".`);
   const speed = env.FULFILMENT_SPEED ?? 'demo';
   if (speed !== 'demo' && speed !== 'real')
     throw new Error('FULFILMENT_SPEED must be demo or real');
@@ -47,7 +54,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
     port: Number(env.PORT ?? 4000),
     tableName: env.TABLE_NAME ?? 'SecretSantaSorted',
     region: env.AWS_REGION ?? 'ap-south-1',
-    tokenSecret: required(env, 'TOKEN_SECRET'),
+    // On AWS, Cognito issues and verifies tokens, so no HMAC secret is needed.
+    tokenSecret: appEnv === 'aws' ? (env.TOKEN_SECRET ?? '') : required(env, 'TOKEN_SECRET'),
     opsEmails: (env.OPS_EMAILS ?? '')
       .split(',')
       .map((e) => e.trim().toLowerCase())
@@ -55,9 +63,16 @@ export function loadConfig(env: Env = process.env): AppConfig {
     fulfilmentSpeed: speed,
     webOrigin: env.WEB_ORIGIN ?? 'http://localhost:5173',
   };
+  if (appEnv === 'aws') {
+    config.cognitoUserPoolId = required(env, 'COGNITO_USER_POOL_ID');
+    config.cognitoClientId = required(env, 'COGNITO_CLIENT_ID');
+  }
   if (env.DYNAMO_ENDPOINT) config.dynamoEndpoint = env.DYNAMO_ENDPOINT;
-  if (env.AWS_ACCESS_KEY_ID) config.accessKeyId = env.AWS_ACCESS_KEY_ID;
-  if (env.AWS_SECRET_ACCESS_KEY) config.secretAccessKey = env.AWS_SECRET_ACCESS_KEY;
+  // Temporary credentials (Lambda sets a session token) must go through the SDK's own chain.
+  if (!env.AWS_SESSION_TOKEN) {
+    if (env.AWS_ACCESS_KEY_ID) config.accessKeyId = env.AWS_ACCESS_KEY_ID;
+    if (env.AWS_SECRET_ACCESS_KEY) config.secretAccessKey = env.AWS_SECRET_ACCESS_KEY;
+  }
   return config;
 }
 

@@ -1,0 +1,84 @@
+name: Test and deploy to AWS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # lets the job sign in to AWS with a short-lived token (no stored keys)
+
+env:
+  AWS_REGION: ap-south-1
+  AMPLIFY_APP_ID: d2wyo9gjb5ph8j
+  API_URL: https://q8zw23ld11.execute-api.ap-south-1.amazonaws.com
+  WEB_URL: https://main.d2wyo9gjb5ph8j.amplifyapp.com
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4 # the tests start DynamoDB Local
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run
+      - run: npm run build -w @sss/web
+        env:
+          VITE_API_URL: ${{ env.API_URL }}
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::035366197046:role/sss-github-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy the API (Lambda)
+        run: |
+          deploy_lambda() { # $1 = function name, $2 = entry file
+            mkdir -p build/$1
+            npx esbuild "$2" --bundle --platform=node --target=node22 --format=cjs --outfile=build/$1/index.js --log-level=warning
+            (cd build/$1 && zip -q ../$1.zip index.js)
+            aws lambda update-function-code --function-name "$1" --zip-file fileb://build/$1.zip --query LastUpdateStatus --output text
+            aws lambda wait function-updated-v2 --function-name "$1"
+          }
+          deploy_lambda sss-api services/api/src/lambda.ts
+          deploy_lambda sss-auth-triggers services/api/src/authTriggers.ts
+
+      - name: Deploy the web app (Amplify)
+        env:
+          VITE_API_URL: ${{ env.API_URL }}
+          VITE_PUBLIC_URL: ${{ env.WEB_URL }}
+        run: |
+          npm run build -w @sss/web
+          (cd apps/web/dist && zip -qr ../../../build/web.zip .)
+          read -r JOB URL < <(aws amplify create-deployment --app-id "$AMPLIFY_APP_ID" --branch-name main \
+            --query '[jobId,zipUploadUrl]' --output text)
+          curl -sf -X PUT -H "Content-Type: application/zip" --data-binary @build/web.zip "$URL"
+          aws amplify start-deployment --app-id "$AMPLIFY_APP_ID" --branch-name main --job-id "$JOB" --query jobSummary.status --output text
+          for i in $(seq 1 30); do
+            S=$(aws amplify get-job --app-id "$AMPLIFY_APP_ID" --branch-name main --job-id "$JOB" --query job.summary.status --output text)
+            echo "amplify job $JOB: $S"
+            [ "$S" = SUCCEED ] && exit 0
+            [ "$S" = FAILED ] && exit 1
+            sleep 6
+          done
+          exit 1

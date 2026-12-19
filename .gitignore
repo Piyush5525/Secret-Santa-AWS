@@ -17,3 +17,5 @@ seed/images/
 
 # local tool settings
 .claude/
+deploy/.build/
+build/

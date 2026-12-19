@@ -4,6 +4,9 @@ import { ConsoleMailer } from './adapters/local/consoleMailer';
 import { MailerWithFallback, smtpMailerFromEnv } from './adapters/local/smtpMailer';
 import { IntervalScheduler } from './adapters/local/intervalScheduler';
 import { LocalAuthProvider } from './adapters/local/localAuth';
+import { CognitoAuthProvider } from './adapters/aws/cognitoAuth';
+import { NoopScheduler } from './adapters/aws/noopScheduler';
+import { createClients } from './repo/client';
 import { LocalGiftAdvisor } from './adapters/local/localGiftAdvisor';
 import { TemplateMessageWriter } from './adapters/local/templateMessageWriter';
 import type { AppConfig } from './config';
@@ -61,13 +64,30 @@ function pickMailer(): Mailer {
   return new MailerWithFallback(smtp, console_);
 }
 
+function makeAuth(config: AppConfig, mailer: Mailer, overrides: Partial<Context>): AuthProvider {
+  if (config.appEnv === 'aws') {
+    return new CognitoAuthProvider({
+      userPoolId: config.cognitoUserPoolId!,
+      clientId: config.cognitoClientId!,
+      region: config.region,
+      opsEmails: config.opsEmails,
+      doc: createClients(config).doc,
+      tableName: config.tableName,
+    });
+  }
+  return new LocalAuthProvider({
+    secret: config.tokenSecret,
+    opsEmails: config.opsEmails,
+    mailer,
+    ...(overrides.now ? { now: () => overrides.now!().getTime() } : {}),
+  });
+}
+
 /**
  * The one place that picks adapters. Only APP_ENV=local exists today; an AWS twin is added here
  * later. Tests pass `overrides` to swap in fakes (a fixed clock, a mailer they can read, ...).
  */
 export function createContext(config: AppConfig, overrides: Partial<Context> = {}): Context {
-  if (config.appEnv !== 'local') throw new Error('Only APP_ENV=local is supported right now.');
-
   const mailer = overrides.mailer ?? pickMailer();
   const random = overrides.random ?? Math.random;
   const log = overrides.log ?? ((line: string) => console.log(line));
@@ -75,15 +95,10 @@ export function createContext(config: AppConfig, overrides: Partial<Context> = {
     config,
     repo: createDynamoRepository(config),
     mailer,
-    auth: new LocalAuthProvider({
-      secret: config.tokenSecret,
-      opsEmails: config.opsEmails,
-      mailer,
-      ...(overrides.now ? { now: () => overrides.now!().getTime() } : {}),
-    }),
+    auth: makeAuth(config, mailer, overrides),
     giftAdvisor: new LocalGiftAdvisor(),
     messageWriter: new TemplateMessageWriter(random),
-    scheduler: new IntervalScheduler(log),
+    scheduler: config.appEnv === 'aws' ? new NoopScheduler() : new IntervalScheduler(log),
     authStartCooldown: new Cooldown(AUTH_START_COOLDOWN_MS),
     now: () => new Date(),
     random,

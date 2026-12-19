@@ -6,7 +6,6 @@ import { SafeEffectComposer } from '../../three/components/SafeEffectComposer';
 import { AnimatePresence, motion } from 'framer-motion';
 import * as THREE from 'three';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Volume2, VolumeX, SkipForward, RotateCcw, ArrowLeft, Pause, Play, Bell, Gift } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { useExperienceStore } from '../../stores/experienceStore';
