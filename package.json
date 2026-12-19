@@ -1,0 +1,41 @@
+{
+  "name": "secret-santa-sorted",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.9.0"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@5.0.3"
+  },
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dynamodb": "node scripts/dynamodb-local.mjs",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "format": "prettier --write .",
+    "seed": "tsx --env-file-if-exists=.env seed/seed.ts",
+    "seed:reset": "tsx --env-file-if-exists=.env seed/seed.ts --reset",
+    "demo:fresh": "tsx --env-file-if-exists=.env seed/seed.ts --reset --demo",
+    "seed:demo": "tsx --env-file-if-exists=.env seed/seed.ts --demo",
+    "docs:api": "tsx --env-file-if-exists=.env scripts/gen-api-docs.ts",
+    "ui:check": "tsx --env-file-if-exists=.env scripts/ui-check.ts",
+    "e2e": "tsx --env-file-if-exists=.env scripts/e2e-local.ts",
+    "dev:web": "node scripts/dev-web.mjs",
+    "build:web": "npm run build -w @sss/web"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

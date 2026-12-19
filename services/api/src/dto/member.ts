@@ -1,0 +1,88 @@
+import type {
+  EventRecord,
+  IncomingDto,
+  MatchDto,
+  MemberRecord,
+  OrderRecord,
+  Preferences,
+  PrivateInfo,
+  ProfileDto,
+  Product,
+} from '@sss/shared';
+import { dayOf } from './chat';
+import { toProductDto } from './product';
+
+/** A member's own profile. Only ever returned to that member. */
+export function toProfileDto(
+  info: PrivateInfo | null,
+  prefs: Preferences | null,
+  wishlist: string[],
+): ProfileDto {
+  if (!info || !prefs) return { profileDone: false, wishlist: [...wishlist] };
+  return {
+    profileDone: true,
+    realName: info.realName,
+    city: info.city,
+    state: info.state,
+    address: info.address,
+    pincode: info.pincode,
+    phone: info.phone,
+    likes: [...prefs.likes],
+    dislikes: [...prefs.dislikes],
+    interestTags: [...prefs.interestTags],
+    wishlist: [...wishlist],
+  };
+}
+
+/**
+ * What a Santa sees about the person they gift: nickname and tastes only.
+ * Deliberately takes the receiver's MemberRecord and copies just the nickname, so no id, name,
+ * city or address can slip through.
+ */
+export function toMatchDto(input: {
+  event: EventRecord;
+  receiver: MemberRecord;
+  prefs: Preferences;
+  wishlist: Product[];
+  myOrder?: { order: OrderRecord; product: Product };
+}): MatchDto {
+  const dto: MatchDto = {
+    receiver: {
+      nickname: input.receiver.nickname,
+      likes: [...input.prefs.likes],
+      dislikes: [...input.prefs.dislikes],
+      interestTags: [...input.prefs.interestTags],
+      wishlist: input.wishlist.map(toProductDto),
+    },
+    budgetInr: input.event.budgetInr,
+    orderBy: input.event.orderBy ?? null,
+  };
+  if (input.myOrder) {
+    dto.myOrder = {
+      orderId: input.myOrder.order.orderId,
+      status: input.myOrder.order.status,
+      product: toProductDto(input.myOrder.product),
+    };
+  }
+  return dto;
+}
+
+/**
+ * What a receiver sees about their gift. It is built from the status, the day of the latest step
+ * and the product alone, so nothing here can point to the giver:
+ *  - a PLACED order is still "NONE": the moment the Santa clicks "order" must not be visible;
+ *    the receiver first hears about it when the gift is packed (by ops or the simulator);
+ *  - the only time shown is a date (India time), never a time of day;
+ *  - the product appears only once it is DELIVERED.
+ */
+export function toIncomingDto(order: OrderRecord | null, product: Product | null): IncomingDto {
+  if (!order || order.status === 'CANCELLED' || order.status === 'PLACED')
+    return { status: 'NONE' };
+  const date = dayOf(order.history.at(-1)?.at ?? order.createdAt);
+  if (order.status === 'DELIVERED') {
+    return product
+      ? { status: 'DELIVERED', date, product: toProductDto(product) }
+      : { status: 'DELIVERED', date };
+  }
+  return { status: 'ON_ITS_WAY', date };
+}

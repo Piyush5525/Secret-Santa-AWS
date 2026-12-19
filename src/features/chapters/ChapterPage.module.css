@@ -1,0 +1,133 @@
+.page {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--nav-height) + var(--space-8)) 0 var(--space-9);
+  background: radial-gradient(80% 60% at 50% 20%, #1d3a2e 0%, var(--c-forest) 65%);
+  overflow: hidden;
+}
+
+.inner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--space-5);
+}
+
+.inner h1 {
+  font-size: var(--fs-h1);
+  max-width: 16ch;
+}
+
+.inner .lead {
+  text-align: center;
+}
+
+.card {
+  width: min(30rem, 100%);
+  text-align: left;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--c-cream);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-deep);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--c-green);
+  color: var(--c-gold-bright);
+}
+
+.card ul {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.card li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.95rem;
+}
+
+.card li svg {
+  color: var(--c-red);
+  flex: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.form label {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.form input {
+  width: 100%;
+  border: 1px solid rgba(24, 35, 29, 0.18);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--c-ink);
+  padding: 0.78rem 0.9rem;
+  font: inherit;
+}
+
+.formMessage,
+.formText {
+  color: var(--c-ink);
+  margin: var(--space-4) 0 0;
+}
+
+.eventList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.eventList li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 1rem;
+  align-items: center;
+  border-bottom: 1px solid rgba(24, 35, 29, 0.12);
+  padding-bottom: var(--space-3);
+}
+
+.eventList li span {
+  grid-column: 1;
+  font-size: 0.82rem;
+  opacity: 0.7;
+}
+
+.eventList li a {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}

@@ -1,0 +1,258 @@
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(7, 19, 14, 0.6);
+  border: 1px solid rgba(203, 166, 107, 0.2);
+}
+
+.tab {
+  position: relative;
+  min-height: 40px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--c-text-muted-on-dark);
+}
+
+.tab > span:last-child {
+  position: relative;
+  z-index: 1;
+}
+
+.tabOn {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+.tabPill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--c-gold);
+}
+
+.blurb {
+  font-size: 0.86rem;
+  color: var(--c-text-muted-on-dark);
+  text-align: center;
+}
+
+.thread {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: 72px;
+}
+
+.msgs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  margin: 0.6rem 0 0.2rem;
+}
+
+.day span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-text-muted-on-dark);
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(244, 240, 231, 0.06);
+}
+
+.msg {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+  max-width: 84%;
+}
+
+.mine {
+  justify-self: end;
+  justify-items: end;
+}
+
+.who {
+  font-size: 0.72rem;
+  color: var(--c-gold);
+  padding: 0 0.6rem;
+}
+
+.bubble {
+  padding: 0.6rem 0.9rem;
+  border-radius: 16px 16px 16px 4px;
+  background: rgba(244, 240, 231, 0.08);
+  border: 1px solid rgba(244, 240, 231, 0.08);
+  color: var(--c-cream);
+  font-size: 0.93rem;
+}
+
+.mine .bubble {
+  border-radius: 16px 16px 4px 16px;
+  background: var(--c-cream);
+  color: var(--c-ink);
+}
+
+.question {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+}
+
+.answer {
+  display: grid;
+  font-weight: 600;
+}
+
+.answer small {
+  font-weight: 400;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.sticker {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+.stickerArt {
+  font-size: 2.6rem;
+  line-height: 1.1;
+}
+
+/* Composer: everything is a tap. */
+.composer {
+  position: sticky;
+  bottom: 76px;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 18px;
+  background: rgba(13, 35, 27, 0.97);
+  border: 1px solid rgba(203, 166, 107, 0.25);
+  box-shadow: 0 -10px 40px -20px rgba(0, 0, 0, 0.8);
+}
+
+.toAnswer {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.answerBlock {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.answerQ {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--c-gold-bright);
+}
+
+.tray {
+  overflow: hidden;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.chip {
+  min-height: 38px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(203, 166, 107, 0.35);
+  color: var(--c-cream);
+  font-size: 0.85rem;
+  transition: background 0.2s, color 0.2s;
+}
+
+.chip:hover:not(:disabled) {
+  background: var(--c-gold);
+  color: var(--c-ink);
+}
+
+.chip:disabled {
+  opacity: 0.4;
+}
+
+.stickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 0.4rem;
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.stickerBtn {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.5rem 0.2rem;
+  border-radius: 14px;
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+
+.stickerBtn:hover {
+  background: rgba(244, 240, 231, 0.06);
+}
+
+.stickerBtn small {
+  font-size: 0.62rem;
+  color: var(--c-text-muted-on-dark);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.trayBtns {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.trayBtn {
+  flex: 1;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 12px;
+  border: 1px solid rgba(203, 166, 107, 0.3);
+  color: var(--c-cream);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.trayOn {
+  background: rgba(203, 166, 107, 0.16);
+  border-color: var(--c-gold);
+  color: var(--c-gold-bright);
+}
+
+@media (min-width: 720px) {
+  .composer {
+    bottom: 90px;
+  }
+}

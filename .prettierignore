@@ -1,0 +1,5 @@
+node_modules
+coverage
+package-lock.json
+Secret_Santa_Sorted_Master_Prompt.md
+docs/API.md

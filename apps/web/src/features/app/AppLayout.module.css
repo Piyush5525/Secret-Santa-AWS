@@ -1,0 +1,226 @@
+.shell {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  background:
+    radial-gradient(90% 50% at 50% -10%, rgba(203, 166, 107, 0.12), transparent 70%),
+    radial-gradient(120% 80% at 50% 0%, #1a3a2d 0%, #0d231b 60%, #091a14 100%);
+  overflow-x: clip;
+}
+
+/* Cheap CSS snow: two layers of tiny dots drifting down. */
+.snow,
+.snow::after {
+  position: fixed;
+  inset: -100px 0 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.6px 1.6px at 20px 30px, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1.2px 1.2px at 90px 120px, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(2px 2px at 160px 60px, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1.4px 1.4px at 230px 180px, rgba(255, 255, 255, 0.45), transparent);
+  background-size: 260px 220px;
+  animation: fall 26s linear infinite;
+  opacity: 0.6;
+}
+
+.snow::after {
+  content: '';
+  inset: 0;
+  background-size: 340px 300px;
+  animation-duration: 38s;
+  opacity: 0.6;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(220px);
+  }
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  background: rgba(9, 26, 20, 0.92);
+  border-bottom: 1px solid rgba(203, 166, 107, 0.16);
+}
+
+.bar a span {
+  font-size: 1.15rem !important;
+}
+
+.barActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.main {
+  position: relative;
+}
+
+.iconBtn,
+.avatar {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--c-cream);
+  border: 1px solid rgba(203, 166, 107, 0.25);
+}
+
+.avatar {
+  background: var(--c-gold);
+  color: var(--c-ink);
+  font-weight: 700;
+  border: none;
+}
+
+.dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--c-red);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.bellWrap {
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(22rem, calc(100vw - 24px));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border-radius: 16px;
+  background: #13302a;
+  border: 1px solid rgba(203, 166, 107, 0.3);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.8);
+}
+
+.panel h2 {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+}
+
+.panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.panel li button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  color: var(--c-text-on-dark);
+}
+
+.panel li button:hover {
+  background: rgba(244, 240, 231, 0.05);
+}
+
+.panel time {
+  font-size: 0.72rem;
+  color: var(--c-text-muted-on-dark);
+}
+
+.unread {
+  background: rgba(203, 166, 107, 0.1);
+}
+
+.panelEmpty {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.88rem;
+  color: var(--c-text-muted-on-dark);
+}
+
+.menu {
+  width: 15rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.menu a,
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  color: var(--c-cream);
+  text-align: left;
+}
+
+.menu a:hover,
+.menu button:hover {
+  background: rgba(244, 240, 231, 0.06);
+}
+
+.menuEmail {
+  padding: 0.3rem 0.7rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--c-text-muted-on-dark);
+  border-bottom: 1px solid rgba(203, 166, 107, 0.15);
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow,
+  .snow::after {
+    animation: none;
+  }
+}
+
+.signIn {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--c-gold-bright);
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(203, 166, 107, 0.4);
+  text-decoration: none;
+}
+
+@media (max-width: 520px) {
+  .panel {
+    position: fixed;
+    top: 66px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

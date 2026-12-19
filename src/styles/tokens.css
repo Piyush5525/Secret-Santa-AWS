@@ -1,0 +1,64 @@
+:root {
+  /* Palette */
+  --c-forest: #10271f;
+  --c-green: #1d3a2e;
+  --c-green-soft: #2a4c3c;
+  --c-red: #b52f35;
+  --c-red-deep: #7e1d23;
+  --c-gold: #cba66b;
+  --c-gold-bright: #e9cd94;
+  --c-cream: #f4f0e7;
+  --c-white: #ffffff;
+  --c-ink: #18231d;
+  --c-night: #07130e;
+
+  --c-text-on-dark: rgba(244, 240, 231, 0.92);
+  --c-text-muted-on-dark: rgba(244, 240, 231, 0.62);
+  --c-line-on-dark: rgba(203, 166, 107, 0.22);
+
+  /* Typography */
+  --font-display: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --font-body: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* min(vw, vh): headings shrink on short landscape screens as well as narrow ones */
+  --fs-hero: clamp(2.4rem, min(6.6vw, 9.5vh), 6.4rem);
+  --fs-h1: clamp(2rem, min(5.2vw, 7.6vh), 4.6rem);
+  --fs-h2: clamp(1.8rem, min(3.8vw, 6vh), 3.3rem);
+  --fs-h3: clamp(1.35rem, 2vw, 1.7rem);
+  --fs-lead: clamp(1.05rem, 1.35vw, 1.25rem);
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-eyebrow: 0.75rem;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+
+  --container: 1240px;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-soft: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+  --shadow-deep: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+  --shadow-gold-glow: 0 0 0 1px rgba(203, 166, 107, 0.35), 0 12px 40px -12px rgba(203, 166, 107, 0.45);
+
+  /* Motion */
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --nav-height: 76px;
+}

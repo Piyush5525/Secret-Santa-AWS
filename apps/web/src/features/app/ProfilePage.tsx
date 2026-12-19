@@ -1,0 +1,194 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Heart, Lock, MapPin, Save, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import type { ProfileDto } from '@sss/shared';
+import { api, call, ApiError, keys, queryClient, useConstants } from '../../services/api';
+import type { ProfileInput } from '../../services/apiClient';
+import { Badge, Button, Card, CardTitle, ChipPicker, ErrorState, Field, InlineError, Loading, Page, Select, TextArea, TextInput } from '../../components/app/ui';
+import { useEventCtx } from './EventLayout';
+import { CategoryTabs, ProductCard } from './ProductCard';
+import s from './screens.module.css';
+import { toast } from '../../components/app/motion';
+
+const EMPTY: ProfileInput = { realName: '', city: '', state: '', address: '', pincode: '', phone: '', likes: [], dislikes: [], interestTags: [] };
+
+function fromDto(p: ProfileDto): ProfileInput {
+  return {
+    realName: p.realName ?? '',
+    city: p.city ?? '',
+    state: p.state ?? '',
+    address: p.address ?? '',
+    pincode: p.pincode ?? '',
+    phone: p.phone ?? '',
+    likes: p.likes ?? [],
+    dislikes: p.dislikes ?? [],
+    interestTags: p.interestTags ?? [],
+  };
+}
+
+/** Screen 4: my details, tastes and wishlist. Only I (and, for shipping, the elves) ever see the details. */
+export default function ProfilePage() {
+  const { event } = useEventCtx();
+  const id = event.eventId;
+  const drawn = event.status !== 'OPEN';
+  const constants = useConstants();
+  const profile = useQuery({ queryKey: keys.profile(id), queryFn: () => call(api.getProfile(id)) });
+  const catalog = useQuery({ queryKey: keys.catalog, queryFn: () => call(api.catalog()), staleTime: Infinity });
+
+  const [form, setForm] = useState<ProfileInput>(EMPTY);
+  const [wish, setWish] = useState<string[]>([]);
+  const [cat, setCat] = useState('All');
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (profile.data) {
+      setForm(fromDto(profile.data));
+      setWish(profile.data.wishlist);
+    }
+  }, [profile.data]);
+
+  const set = <K extends keyof ProfileInput>(k: K, v: ProfileInput[K]) => {
+    setSaved(false);
+    setForm((f) => ({ ...f, [k]: v }));
+  };
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const body: Partial<ProfileInput> = drawn
+        ? { address: form.address, pincode: form.pincode, phone: form.phone }
+        : { ...form, state: form.city === constants.data?.otherCity ? form.state : undefined };
+      const p = await call(api.putProfile(id, body));
+      await call(api.putWishlist(id, wish));
+      return p;
+    },
+    onSuccess: (p) => {
+      queryClient.setQueryData(keys.profile(id), { ...p, wishlist: wish });
+      queryClient.invalidateQueries({ queryKey: keys.event(id) });
+      setSaved(true);
+      toast(p.profileDone ? 'Profile saved. Your Santa will love it.' : 'Saved');
+    },
+    onError: (e) => toast(e instanceof Error ? e.message : 'Could not save', 'error'),
+  });
+
+  const products = catalog.data?.products ?? [];
+  const shown = useMemo(() => (cat === 'All' ? products : products.filter((p) => p.category === cat)), [products, cat]);
+
+  if (profile.isLoading || constants.isLoading) return <Page><Loading rows={6} /></Page>;
+  if (profile.error || constants.error) return <Page><ErrorState error={profile.error ?? constants.error} onRetry={() => { profile.refetch(); constants.refetch(); }} /></Page>;
+
+  const c = constants.data!;
+  const fields = save.error instanceof ApiError ? save.error.fields : {};
+  const isOther = form.city === c.otherCity;
+  const tastesReady = form.likes.length === 3 && form.dislikes.length === 3;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    save.mutate();
+  };
+
+  return (
+    <Page eyebrow="My profile" title={profile.data?.profileDone ? 'Your details' : 'Tell your Santa about you'} lead="Your Santa only sees your nickname and your tastes. Your name and address go straight to the delivery elves.">
+      <form className={s.stack} onSubmit={submit}>
+        <Card>
+          <CardTitle icon={<MapPin size={18} />} aside={<Badge tone="muted">Private</Badge>}>Where should gifts go?</CardTitle>
+          <Field label="Your real name" error={fields.realName}>
+            {(fid) => <TextInput id={fid} autoComplete="name" value={form.realName} onChange={(e) => set('realName', e.target.value)} disabled={drawn} required />}
+          </Field>
+          <div className={s.grid2}>
+            <Field label="City" error={fields.city}>
+              {(fid) => (
+                <Select id={fid} value={form.city} onChange={(e) => set('city', e.target.value)} disabled={drawn} required>
+                  <option value="" disabled>Choose…</option>
+                  {c.cities.map((ct) => (
+                    <option key={ct.name} value={ct.name}>{ct.name}</option>
+                  ))}
+                  <option value={c.otherCity}>Other</option>
+                </Select>
+              )}
+            </Field>
+            {isOther && (
+              <Field label="State" error={fields.state}>
+                {(fid) => (
+                  <Select id={fid} value={form.state ?? ''} onChange={(e) => set('state', e.target.value)} disabled={drawn} required>
+                    <option value="" disabled>Choose…</option>
+                    {c.states.map((st) => <option key={st}>{st}</option>)}
+                  </Select>
+                )}
+              </Field>
+            )}
+          </div>
+          <Field label="Address" error={fields.address}>
+            {(fid) => <TextArea id={fid} autoComplete="street-address" rows={3} value={form.address} onChange={(e) => set('address', e.target.value)} required />}
+          </Field>
+          <div className={s.grid2}>
+            <Field label="Pincode" error={fields.pincode}>
+              {(fid) => <TextInput id={fid} inputMode="numeric" autoComplete="postal-code" maxLength={6} value={form.pincode} onChange={(e) => set('pincode', e.target.value.replace(/\D/g, ''))} required />}
+            </Field>
+            <Field label="Phone" error={fields.phone} hint="For the courier only.">
+              {(fid) => <TextInput id={fid} type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} required />}
+            </Field>
+          </div>
+          {drawn && (
+            <p className={s.lockNote}>
+              <Lock size={14} /> Names are drawn, so your name, city and tastes are locked. You can still fix your address and phone until your gift ships.
+            </p>
+          )}
+        </Card>
+
+        <Card>
+          <CardTitle icon={<ThumbsUp size={18} />} aside={`${form.likes.length}/3`}>Pick 3 things you love</CardTitle>
+          <ChipPicker label="Likes" options={c.categories} value={form.likes} onChange={(v) => set('likes', v)} max={3} readOnly={drawn} disabled={form.dislikes} />
+          {fields.likes && <InlineError error={fields.likes} />}
+          <CardTitle icon={<ThumbsDown size={18} />} aside={`${form.dislikes.length}/3`}>And 3 to avoid</CardTitle>
+          <ChipPicker label="Dislikes" options={c.categories} value={form.dislikes} onChange={(v) => set('dislikes', v)} max={3} readOnly={drawn} disabled={form.likes} />
+          {fields.dislikes && <InlineError error={fields.dislikes} />}
+        </Card>
+
+        <Card>
+          <CardTitle icon={<Sparkles size={18} />} aside={`${form.interestTags.length}/10`}>Your interests</CardTitle>
+          <p className={s.muted}>Optional. These help your Santa (and our gift ideas) find something perfect.</p>
+          <ChipPicker label="Interests" options={c.interestTags} value={form.interestTags} onChange={(v) => set('interestTags', v)} max={10} readOnly={drawn} />
+        </Card>
+
+        <Card>
+          <CardTitle icon={<Heart size={18} />} aside={`${wish.length}/10`}>Wishlist</CardTitle>
+          <p className={s.muted}>Optional. Tap up to 10 things from the gift shop. Your Santa sees them.</p>
+          {catalog.isLoading ? (
+            <Loading rows={2} />
+          ) : catalog.error ? (
+            <ErrorState error={catalog.error} onRetry={() => catalog.refetch()} />
+          ) : (
+            <>
+              <CategoryTabs categories={c.categories} value={cat} onChange={setCat} />
+              <div className={s.productGrid}>
+                {shown.map((p) => {
+                  const on = wish.includes(p.productId);
+                  return (
+                    <ProductCard
+                      key={p.productId}
+                      product={p}
+                      selected={on}
+                      disabled={!on && wish.length >= 10}
+                      onSelect={() => {
+                        setSaved(false);
+                        setWish((w) => (on ? w.filter((x) => x !== p.productId) : [...w, p.productId]));
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </Card>
+
+        <div className={s.saveBar}>
+          {!Object.keys(fields).length && <InlineError error={save.error} />}
+          {saved && !save.isPending && <span className={s.saved}>Saved ✓</span>}
+          <Button type="submit" variant="gold" size="lg" icon={<Save size={18} />} loading={save.isPending} disabled={save.isPending || (!drawn && !tastesReady)}>
+            {save.isPending ? 'Saving…' : !drawn && !tastesReady ? 'Pick 3 likes and 3 dislikes' : 'Save profile'}
+          </Button>
+        </div>
+      </form>
+    </Page>
+  );
+}

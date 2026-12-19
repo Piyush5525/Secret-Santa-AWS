@@ -1,0 +1,18 @@
+.section { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.section h2 { font-size: 1.05rem; margin: var(--space-3) 0 0; }
+.codeRow, .linkRow { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; }
+.label { display: block; font-size: 0.75rem; opacity: 0.7; }
+.code { font-size: 1.6rem; letter-spacing: 0.15em; }
+.linkRow input { flex: 1; min-width: 0; border: 1px solid rgba(24, 35, 29, 0.18); border-radius: var(--radius-md); padding: 0.6rem 0.8rem; font: inherit; font-size: 0.85rem; background: rgba(255, 255, 255, 0.78); color: var(--c-ink); }
+.share { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: var(--radius-pill); border: 1px solid rgba(24, 35, 29, 0.25); color: var(--c-ink); text-decoration: none; font-weight: 600; font-size: 0.85rem; }
+.members { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.members li { display: flex; justify-content: space-between; font-size: 0.9rem; }
+.members em { font-style: normal; opacity: 0.65; }
+.hint { font-size: 0.82rem; opacity: 0.7; margin: 0; }
+.sub { font-size: 0.85rem; margin: var(--space-3) 0 0; }
+.select { width: 100%; border: 1px solid rgba(24, 35, 29, 0.18); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.78); color: var(--c-ink); padding: 0.78rem 0.9rem; font: inherit; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip, .chipOn { border: 1px solid rgba(24, 35, 29, 0.25); border-radius: var(--radius-pill); padding: 0.35rem 0.8rem; font: inherit; font-size: 0.8rem; background: transparent; color: var(--c-ink); cursor: pointer; }
+.chipOn { background: var(--c-green); color: var(--c-gold-bright); border-color: var(--c-green); }
+.stats { font-size: 0.9rem; margin: 0; }
+.ok { color: #1f7a3d; font-weight: 600; }

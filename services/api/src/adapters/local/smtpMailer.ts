@@ -1,0 +1,40 @@
+import nodemailer from 'nodemailer';
+import type { Mailer, MailMessage } from '../../ports/mailer';
+
+/** Sends real email over SMTP (Gmail, SES SMTP, Mailtrap, ...). Configured with SMTP_* env vars. */
+export class SmtpMailer implements Mailer {
+  private readonly transport;
+
+  constructor(
+    private readonly from: string,
+    options: { host: string; port: number; user: string; pass: string },
+  ) {
+    this.transport = nodemailer.createTransport({
+      host: options.host,
+      port: options.port,
+      secure: options.port === 465,
+      auth: { user: options.user, pass: options.pass },
+    });
+  }
+
+  async send(message: MailMessage): Promise<void> {
+    await this.transport.sendMail({
+      from: this.from,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+    });
+  }
+}
+
+/** Returns an SmtpMailer when SMTP_HOST/SMTP_USER/SMTP_PASS are set, otherwise undefined. */
+export function smtpMailerFromEnv(env: NodeJS.ProcessEnv = process.env): SmtpMailer | undefined {
+  const { SMTP_HOST, SMTP_USER, SMTP_PASS } = env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return undefined;
+  return new SmtpMailer(env.SMTP_FROM || `Secret Santa, Sorted <${SMTP_USER}>`, {
+    host: SMTP_HOST,
+    port: Number(env.SMTP_PORT) || 587,
+    user: SMTP_USER,
+    pass: SMTP_PASS,
+  });
+}

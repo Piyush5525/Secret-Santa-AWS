@@ -1,0 +1,292 @@
+.page {
+  position: fixed;
+  inset: 0;
+  background: #07130e;
+  color: var(--c-cream);
+  overflow: hidden;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.4rem;
+  color: var(--c-gold-bright);
+}
+
+.fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #07130e;
+  opacity: 1;
+}
+
+/* Cinematic letterbox bars */
+.letterbox {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #050d0a 0, #050d0a 7vh, transparent 7vh, transparent 93vh, #050d0a 93vh);
+}
+
+.ring {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 205, 148, 0.7);
+  background: rgba(16, 39, 31, 0.6);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-style: italic;
+  color: var(--c-gold-bright);
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 0 40px rgba(233, 205, 148, 0.45);
+}
+
+.top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7vh;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: 0 var(--gutter);
+  z-index: 2;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--c-gold-bright);
+  white-space: nowrap;
+}
+
+.giftLine {
+  flex: 1;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--c-cream);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.giftLine span {
+  color: var(--c-text-muted-on-dark);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.iconBtn,
+.textBtn {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(203, 166, 107, 0.4);
+  background: rgba(244, 240, 231, 0.06);
+  font-size: 0.85rem;
+  color: var(--c-cream);
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.iconBtn:hover,
+.textBtn:hover {
+  background: rgba(203, 166, 107, 0.16);
+  border-color: var(--c-gold);
+}
+
+.bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7vh;
+  min-height: 56px;
+  padding: 0 var(--gutter);
+  z-index: 2;
+}
+
+.caption {
+  position: absolute;
+  left: 50%;
+  bottom: calc(7vh + 1.5rem);
+  transform: translateX(-50%);
+  width: min(40rem, 90vw);
+  text-align: center;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.7);
+}
+
+.caption p {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.sceneNum {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--c-gold);
+}
+
+.progress {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  top: 50%;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(244, 240, 231, 0.14);
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--c-gold), var(--c-gold-bright));
+  box-shadow: 0 0 10px rgba(233, 205, 148, 0.6);
+}
+
+.tick {
+  position: absolute;
+  top: -3px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #0d231b;
+  border: 1px solid var(--c-gold);
+}
+
+.end {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+  background: radial-gradient(60% 60% at 50% 45%, rgba(29, 58, 46, 0.72), rgba(7, 19, 14, 0.92));
+}
+
+.endCard {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  text-align: center;
+  max-width: 40rem;
+}
+
+.endCard h1 {
+  font-size: var(--fs-h1);
+}
+
+.endCard .lead {
+  text-align: center;
+}
+
+.endActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.note {
+  font-size: 0.8rem;
+  color: rgba(244, 240, 231, 0.5);
+}
+
+.reduced {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-5);
+  padding: var(--space-8) var(--gutter);
+  text-align: center;
+  background: radial-gradient(80% 60% at 50% 30%, #1d3a2e, #07130e);
+}
+
+.reduced h1 {
+  font-size: var(--fs-h2);
+}
+
+.board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  max-width: 60rem;
+  text-align: left;
+}
+
+.board li {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--c-line-on-dark);
+  background: rgba(244, 240, 231, 0.05);
+}
+
+.board strong {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.board p {
+  font-size: 0.9rem;
+  color: var(--c-text-muted-on-dark);
+}
+
+@media (max-width: 720px) {
+  .giftLine,
+  .btnLabel {
+    display: none;
+  }
+
+  .top {
+    justify-content: space-between;
+  }
+
+  .board {
+    grid-template-columns: 1fr;
+  }
+}
