@@ -45,17 +45,6 @@ export const treeMessages: TreeMessage[] = [
   { id: 'm6', kind: 'envelope', sender: 'Snowflake 07', label: 'Letter', text: 'Counting down the sleeps. This circle is the best part of December.', appearAt: 0.85 },
 ];
 
-export const circleMembers = [
-  { initials: 'AR', hue: '#B52F35' },
-  { initials: 'MK', hue: '#CBA66B' },
-  { initials: 'SJ', hue: '#2A4C3C' },
-  { initials: 'PL', hue: '#7E1D23' },
-  { initials: 'DV', hue: '#C29A5B' },
-  { initials: 'NT', hue: '#3E6B55' },
-  { initials: 'EH', hue: '#B52F35' },
-  { initials: 'RB', hue: '#CBA66B' },
-];
-
 export const journeyStoryboard = [
   { id: 'workshop', title: 'The workshop', text: 'Your confirmed gift appears on Santa’s workbench.' },
   { id: 'packing', title: 'Into the stocking', text: 'It floats into a red stocking and the ribbon ties itself.' },

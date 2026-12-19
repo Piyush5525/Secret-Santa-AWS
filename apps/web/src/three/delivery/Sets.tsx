@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GiftBox } from '../components/GiftBox';
 import { ChristmasTree } from '../components/ChristmasTree';
-import { Village, Pines, Pine, SnowGround, LampPost } from '../components/Village';
+import { Village, SnowGround, LampPost } from '../components/Village';
 import { PoolLight, type PoolLightHandle } from '../components/LightPool';
-import { brickMat, woodMat, plasterMat, slateMat, snowMat, stoneMat, trimMat, windowMat, tex } from '../materials/realistic';
+import { TreeCards } from '../components/TreeCards';
+import { brickMat, woodMat, plasterMat, slateMat, snowMat, stoneMat, trimMat, windowMat, tex, contactShadowMat } from '../materials/realistic';
 import { RoundedBox } from '@react-three/drei';
 import { glowSprite } from '../materials/glow';
 import { colors } from '../../styles/tokens';
@@ -14,6 +15,7 @@ import { seeded } from '../../utils/math';
 const wood = woodMat('#b98a62', [2, 1], 0.6);
 const darkWood = woodMat('#6a4630', [1, 1], 0.7);
 const wall = brickMat([11, 4.4], 0.32);
+const sideWall = brickMat([11, 4.4], 0.32);
 const wainscot = woodMat('#7b5236', [11, 1], 0.7);
 const brass = new THREE.MeshStandardMaterial({ color: colors.gold, metalness: 1, roughness: 0.3 });
 
@@ -53,27 +55,42 @@ export function Workshop({ refs }: { refs: WorkshopRefs }) {
         <planeGeometry args={[11, 11]} />
         <primitive object={woodMat('#a07850', [11, 11], 0.55)} attach="material" />
       </mesh>
-      <mesh position={[0, 2.2, -4.5]} material={wall}>
+      {/* Back wall, built around a real doorway so Santa walks in through the doors */}
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * 3.325, 2.2, -4.5]} material={wall}>
+          <planeGeometry args={[4.35, 4.4]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 3.65, -4.5]} material={wall}>
+        <planeGeometry args={[2.3, 1.5]} />
+      </mesh>
+      <mesh position={[-5, 2.2, 0]} rotation-y={Math.PI / 2} material={sideWall}>
         <planeGeometry args={[11, 4.4]} />
       </mesh>
-      <mesh position={[-5, 2.2, 0]} rotation-y={Math.PI / 2} material={wall}>
+      <mesh position={[5, 2.2, 0]} rotation-y={-Math.PI / 2} material={sideWall}>
         <planeGeometry args={[11, 4.4]} />
       </mesh>
-      <mesh position={[5, 2.2, 0]} rotation-y={-Math.PI / 2} material={wall}>
-        <planeGeometry args={[11, 4.4]} />
-      </mesh>
-      <mesh position={[0, 0.5, -4.48]} material={wainscot}>
-        <planeGeometry args={[11, 1]} />
-      </mesh>
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * 3.325, 0.5, -4.48]} material={wainscot}>
+          <planeGeometry args={[4.35, 1]} />
+        </mesh>
+      ))}
 
-      {/* Double door; the opening shows the snowy night beyond */}
-      <mesh position={[0, 1.45, -4.6]}>
-        <planeGeometry args={[2.3, 2.9]} />
-        <meshBasicMaterial color="#1b3550" />
+      {/* Outside the doors: a snowy yard under a night sky (Santa comes in from here) */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.002, -10]} material={snowMat(4)}>
+        <planeGeometry args={[14, 11]} />
       </mesh>
-      <sprite position={[0, 1.4, -4.7]} scale={[3.4, 3.4, 1]}>
-        <spriteMaterial map={glowSprite()} color="#8fb8ff" transparent opacity={0.35} depthWrite={false} blending={THREE.AdditiveBlending} />
-      </sprite>
+      <mesh position={[0, 4, -15]}>
+        <planeGeometry args={[30, 10]} />
+        <meshBasicMaterial color="#13263d" fog={false} />
+      </mesh>
+      <TreeCards items={[{ position: [-3.2, 0, -11], scale: 1.5 }, { position: [2.8, 0, -12.5], scale: 1.8 }, { position: [5.5, 0, -10], scale: 1.3 }, { position: [-6, 0, -13], scale: 2 }]} tint="#8aa0c0" />
+      {/* door frame */}
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * 1.22, 1.45, -4.47]} material={darkWood}>
+          <boxGeometry args={[0.14, 2.95, 0.16]} />
+        </mesh>
+      ))}
       <mesh position={[0, 2.97, -4.45]} material={darkWood}>
         <boxGeometry args={[2.6, 0.16, 0.16]} />
       </mesh>
@@ -239,13 +256,12 @@ export const RecipientHouse = forwardRef<THREE.Group, { refs: HouseRefs }>(funct
         <boxGeometry args={[4.2, 2.86, 4]} />
       </mesh>
       <mesh geometry={gable} position={[0, 3.1, 0]} material={walls} />
-      {/* slate roof under a soft layer of snow, with a deep eave */}
       {[1, -1].map((s) => (
         <group key={s} position={[s * Math.cos(ROOF_A) * (ROOF_LEN / 2), 3.1 + 1.15 - Math.sin(ROOF_A) * (ROOF_LEN / 2), 0]} rotation-z={-s * ROOF_A}>
-          <mesh material={roof} position={[0, 0.06, 0]}>
-            <boxGeometry args={[ROOF_LEN, 0.12, 4.7]} />
+          <mesh material={roof} position={[0, 0.05, 0]}>
+            <boxGeometry args={[ROOF_LEN, 0.1, 4.7]} />
           </mesh>
-          <RoundedBox args={[ROOF_LEN - 0.2, 0.12, 4.72]} radius={0.05} smoothness={3} position={[-s * 0.1, 0.17, 0]} material={snowMat(3)} />
+          <RoundedBox args={[ROOF_LEN + 0.04, 0.14, 4.76]} radius={0.06} smoothness={3} position={[0, 0.16, 0]} material={snowMat(3)} />
         </group>
       ))}
       <mesh position={[1.2, 4.25, -0.6]} material={brickMat([0.5, 1.2], 0.6)}>
@@ -286,8 +302,9 @@ export const RecipientHouse = forwardRef<THREE.Group, { refs: HouseRefs }>(funct
       <mesh position={[0, 0.07, 3.25]} material={stoneMat()}>
         <boxGeometry args={[1.6, 0.14, 0.4]} />
       </mesh>
-      <RoundedBox args={[0.5, 0.05, 0.36]} radius={0.02} smoothness={2} position={[-0.52, 0.15, 3.26]} material={snow} />
-      <RoundedBox args={[0.4, 0.05, 0.3]} radius={0.02} smoothness={2} position={[0.95, 0.32, 2.4]} material={snow} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 1.2]} scale={[8.5, 8, 1]} material={contactShadowMat()}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
       <mesh position={[0, 0.32, 2.75]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[1.1, 0.6]} />
         <meshStandardMaterial color="#5e1a1e" roughness={1} />
@@ -336,18 +353,22 @@ export const RecipientHouse = forwardRef<THREE.Group, { refs: HouseRefs }>(funct
         <sprite scale={[0.9, 0.9, 1]}>
           <spriteMaterial map={glowSprite()} color="#ffb85c" transparent opacity={0.28} depthWrite={false} blending={THREE.AdditiveBlending} />
         </sprite>
-        <PoolLight ref={(l) => {
+        <PoolLight
+          ref={(l) => {
             refs.porchLight = l;
-          }} color="#ffb85c" intensity={2.2} distance={4.5} decay={1.8} />
+          }}
+          color="#ffb85c"
+          intensity={2.2}
+          distance={4.5}
+          decay={1.8}
+        />
       </group>
       <instancedMesh ref={garlandRef} args={[undefined, undefined, G]}>
         <sphereGeometry args={[0.04, 10, 8]} />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
-      {/* Snow-dusted spruces either side of the porch */}
-      {[-1.75, 1.75].map((x, i) => (
-        <Pine key={x} position={[x, 0, 2.55]} scale={0.62} seed={i} />
-      ))}
+      {/* Snow-dusted spruces either side of the porch (kept clear of Santa's path) */}
+      <TreeCards items={[{ position: [-2.55, 0, 2.5], scale: 0.62 }, { position: [2.6, 0, 2.3], scale: 0.55 }]} />
     </group>
   );
 });
@@ -379,16 +400,15 @@ export function Street() {
     <group>
       <SnowGround size={140} />
       <group position={[0, 0, -2]}>
-        <Village count={10} radius={17} seed={7} lamps={false} />
+        <Village count={10} radius={17} seed={7} lamps={false} exclude={(x, z) => z > 4 && Math.abs(x) < 16} />
       </group>
-      <Pines items={pines} />
+      <TreeCards items={pines} />
       <LampPost position={[-2.2, 0, 5.2]} />
-      <LampPost position={[2.6, 0, 6.8]} />
       <group position={[-14, 26, -60]}>
-        <mesh>
-          <planeGeometry args={[10.4, 10.4]} />
-          <meshBasicMaterial map={tex('moon.webp')} color={new THREE.Color(1.15, 1.1, 1)} transparent depthWrite={false} toneMapped={false} fog={false} />
-        </mesh>
+        {/* Always faces the camera, so the moon never turns into a dark sliver from the sleigh's angle */}
+        <sprite scale={[10.4, 10.4, 1]}>
+          <spriteMaterial map={tex('moon.webp')} color={new THREE.Color(1.15, 1.1, 1)} transparent depthWrite={false} toneMapped={false} fog={false} />
+        </sprite>
         <sprite scale={[30, 30, 1]} position={[0, 0, -0.5]}>
           <spriteMaterial map={glowSprite()} color="#f4e6c4" transparent opacity={0.25} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
         </sprite>

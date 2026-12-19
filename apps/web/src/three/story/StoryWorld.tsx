@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
@@ -13,7 +13,8 @@ import { GiftStation, VillageStation, TagStation, WishStation, TreeStation, Jour
 
 import { WORLD_BG } from './worldColors';
 import { LightPool } from '../components/LightPool';
-import { snowMat, spruceGeometry, spruceMat, preUploadTextures } from '../materials/realistic';
+import { snowMat, preUploadTextures } from '../materials/realistic';
+import { TreeCards, type TreeItem } from '../components/TreeCards';
 
 /* -------------------------------------------------------------- Sky ---- */
 function Sky() {
@@ -109,16 +110,13 @@ function Ground() {
 /* ----------------------------------------------------------- Forest ---- */
 function Forest() {
   const tier = useDeviceTier();
-  const count = tier === 'high' ? 520 : tier === 'mid' ? 300 : 180;
-  const green = useRef<THREE.InstancedMesh>(null);
-  const { greenGeo } = useMemo(() => ({ greenGeo: spruceGeometry(77, 6, 11, 2) }), []);
-  useLayoutEffect(() => {
+  const count = tier === 'high' ? 700 : tier === 'mid' ? 450 : 260;
+  const items = useMemo<TreeItem[]>(() => {
     const rand = seeded(2024);
-    const o = new THREE.Object3D();
-    let placed = 0;
+    const out: TreeItem[] = [];
     let guard = 0;
     const stations = [...PATH, new THREE.Vector3(-20, 0, -70)];
-    while (placed < count && guard++ < count * 20) {
+    while (out.length < count && guard++ < count * 20) {
       const x = -90 + rand() * 160;
       const z = -190 + rand() * 230;
       if (distToPath(x, z) < 6) continue;
@@ -126,21 +124,11 @@ function Forest() {
       const d = distToPath(x, z);
       const hills = Math.max(0, d - 14);
       const y = Math.min(3.5, hills * hills * 0.02) + Math.sin(x * 0.05 + z * 0.07) * Math.min(1, hills / 10) * 1.6 - 0.05;
-      o.position.set(x, y, z);
-      o.rotation.y = rand() * Math.PI;
-      o.scale.setScalar(1.3 + rand() * 2.2);
-      o.updateMatrix();
-      green.current!.setMatrixAt(placed, o.matrix);
-      placed++;
+      out.push({ position: [x, y, z], scale: 1.3 + rand() * 2.2 });
     }
-    green.current!.count = placed;
-    green.current!.instanceMatrix.needsUpdate = true;
+    return out;
   }, [count]);
-  return (
-    <>
-      <instancedMesh ref={green} args={[greenGeo, spruceMat(), count]} frustumCulled={false} />
-    </>
-  );
+  return <TreeCards items={items} />;
 }
 
 /* --------------------------------------------------- Camera director ---- */

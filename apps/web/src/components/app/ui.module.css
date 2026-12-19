@@ -96,6 +96,30 @@
 .card {
   position: relative;
   isolation: isolate;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* A soft gold light that follows the mouse across a card. */
+.cardSpot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(233, 205, 148, 0.11), transparent 70%);
+}
+
+@media (hover: hover) {
+  .card_dark:hover {
+    border-color: rgba(203, 166, 107, 0.34);
+    box-shadow: 0 22px 50px -26px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(203, 166, 107, 0.06);
+  }
+
+  .card:hover .cardSpot {
+    opacity: 1;
+  }
 }
 
 .cardTitle {
@@ -518,4 +542,18 @@
 
 .chipRO.chipOn:disabled {
   opacity: 1;
+}
+
+/* Large screens: cards sit in two columns; headers, the name card and long grids span both. */
+@media (min-width: 1100px) {
+  .columns {
+    max-width: 1040px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .columns > .pageHead,
+  .columns > :global(.span-all) {
+    grid-column: 1 / -1;
+  }
 }

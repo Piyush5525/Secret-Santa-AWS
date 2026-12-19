@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatedOutlet, Toaster } from '../../components/app/motion';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -10,7 +10,18 @@ import { useSession, useSignedIn } from '../../stores/session';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { startSmoothScroll, stopSmoothScroll, scrollToTarget } from '../../utils/smoothScroll';
 import { formatDay } from '../../utils/dates';
+import { useDeviceTier } from '../../hooks/useDeviceTier';
 import s from './AppLayout.module.css';
+
+const SnowField3D = lazy(() => import('./SnowField3D'));
+const hasWebGL = (() => {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+})();
 
 /** Sends signed-out people to the sign-in page, then back here. */
 export function RequireAuth() {
@@ -139,6 +150,8 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const signedIn = useSignedIn();
   const reduced = useReducedMotion();
+  const tier = useDeviceTier();
+  const snow3d = hasWebGL && !reduced && tier !== 'low';
   // Same buttery wheel scrolling as the landing page.
   useEffect(() => {
     if (reduced) return;
@@ -150,7 +163,13 @@ export function AppLayout() {
   }, [pathname]);
   return (
     <div className={s.shell}>
-      <div className={s.snow} aria-hidden />
+      {snow3d ? (
+        <Suspense fallback={<div className={s.snow} aria-hidden />}>
+          <SnowField3D />
+        </Suspense>
+      ) : (
+        <div className={s.snow} aria-hidden />
+      )}
       <header className={s.bar}>
         <Logo />
         <div className={s.barActions}>

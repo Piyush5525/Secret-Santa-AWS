@@ -65,6 +65,15 @@
   filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.45));
 }
 
+.gift3d {
+  position: relative;
+  z-index: 2;
+  width: 150px;
+  height: 150px;
+  margin-top: -14px;
+  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.5));
+}
+
 .halo {
   position: absolute;
   width: 150px;

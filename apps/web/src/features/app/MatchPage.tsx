@@ -13,7 +13,7 @@ const ease = [0.22, 1, 0.36, 1] as const;
 function Ideas({ eventId }: { eventId: string }) {
   const ideas = useQuery({ queryKey: keys.suggestions(eventId), queryFn: () => call(api.suggestions(eventId)), staleTime: 5 * 60_000 });
   return (
-    <Card>
+    <Card className="span-all">
       <CardTitle icon={<Sparkles size={18} />} aside={<Badge>AI picks</Badge>}>Gift ideas for them</CardTitle>
       {ideas.isLoading ? (
         <Loading rows={3} label="Thinking of ideas…" />
@@ -57,8 +57,8 @@ export default function MatchPage() {
   const order = m.myOrder;
 
   return (
-    <Page eyebrow="Your match" title="You’re Secret Santa for…">
-      <motion.div className={s.matchCard} initial={{ rotateX: 70, opacity: 0, y: 20 }} animate={{ rotateX: 0, opacity: 1, y: 0 }} transition={{ duration: 1, ease }}>
+    <Page columns eyebrow="Your match" title="You’re Secret Santa for…">
+      <motion.div className={`${s.matchCard} span-all`} initial={{ rotateX: 70, opacity: 0, y: 20 }} animate={{ rotateX: 0, opacity: 1, y: 0 }} transition={{ duration: 1, ease }}>
         <span className={s.matchRibbon} aria-hidden />
         <span className={s.nameCardTop}>🎁 Your receiver</span>
         <strong>{r.nickname}</strong>
@@ -118,7 +118,7 @@ export default function MatchPage() {
 
       {!order && <Ideas eventId={id} />}
 
-      <p className={s.fine}>You can ask {r.nickname} questions in Chats. They’ll never know it’s you.</p>
+      <p className={`${s.fine} span-all`}>You can ask {r.nickname} questions in Chats. They’ll never know it’s you.</p>
     </Page>
   );
 }

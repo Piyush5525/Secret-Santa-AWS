@@ -319,14 +319,23 @@
 }
 
 .matchRibbon {
+  /* A soft gold light sweeps across the card now and then (it used to be a red stripe through the name). */
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 18px;
-  transform: translateX(-50%);
-  background: linear-gradient(90deg, transparent, rgba(181, 47, 53, 0.35), transparent);
+  inset: -40% auto -40% -30%;
+  width: 28%;
+  transform: rotate(18deg) translateX(-160%);
+  background: linear-gradient(90deg, transparent, rgba(255, 236, 196, 0.18), transparent);
   pointer-events: none;
+  animation: matchShine 6.5s 1.2s ease-in-out infinite;
+}
+
+@keyframes matchShine {
+  0% { transform: rotate(18deg) translateX(-160%); }
+  35%, 100% { transform: rotate(18deg) translateX(620%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matchRibbon { display: none; }
 }
 
 /* Event home */

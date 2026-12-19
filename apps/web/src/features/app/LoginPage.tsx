@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { useMutation } from '@tanstack/react-query';
@@ -8,6 +8,17 @@ import { useSession, useSignedIn } from '../../stores/session';
 import { Button } from '../../components/app/ui';
 import { Confetti, ease } from '../../components/app/motion';
 import s from './Login.module.css';
+
+const Gift3D = lazy(() => import('./Gift3D'));
+/** Only use the 3D gift where WebGL works; everywhere else the drawn gift stays. */
+const webgl = (() => {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+})();
 
 const COOLDOWN = 30;
 const LEN = 6;
@@ -37,32 +48,40 @@ function Emblem({ mood, tick }: { mood: Mood; tick: number }) {
       </AnimatePresence>
       <motion.div className={`${s.halo} ${mood === 'error' ? s.haloError : ''}`} animate={{ scale: mood === 'error' ? [1, 1.25, 1] : [1, 1.06, 1], opacity: mood === 'error' ? [0.9, 0.4] : 0.7 }} transition={{ duration: mood === 'error' ? 0.6 : 3, repeat: mood === 'error' ? 0 : Infinity }} />
 
+      {webgl && !reduced ? (
+        <motion.div animate={box} className={s.gift3d}>
+          <Suspense fallback={null}>
+            <Gift3D mood={mood} />
+          </Suspense>
+        </motion.div>
+      ) : (
       <motion.svg animate={box} viewBox="0 0 120 120" width="112" height="112" className={s.gift}>
-        <defs>
-          <linearGradient id="lg-box" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#d6474d" />
-            <stop offset="1" stopColor="#8a1f25" />
-          </linearGradient>
-          <linearGradient id="lg-gold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#f3dcaa" />
-            <stop offset="0.5" stopColor="#cba66b" />
-            <stop offset="1" stopColor="#9c7840" />
-          </linearGradient>
-        </defs>
-        {/* body */}
-        <rect x="22" y="56" width="76" height="52" rx="5" fill="url(#lg-box)" />
-        <rect x="54" y="56" width="12" height="52" fill="url(#lg-gold)" />
-        <rect x="22" y="56" width="76" height="6" fill="rgba(0,0,0,0.18)" />
-        {/* glow escaping when the lid lifts */}
-        <motion.ellipse cx="60" cy="56" rx="34" ry="6" fill="#ffe2a0" initial={false} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: 0.3 }} />
-        {/* lid + bow */}
-        <motion.g initial={false} animate={open ? { y: -34, rotate: -16, x: -6 } : { y: 0, rotate: 0, x: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }} style={{ originX: '60px', originY: '50px' }}>
-          <rect x="17" y="42" width="86" height="16" rx="4" fill="url(#lg-box)" />
-          <rect x="53" y="42" width="14" height="16" fill="url(#lg-gold)" />
-          <path d="M60 42c-6-14-26-16-24-5 2 9 16 7 24 5Zm0 0c6-14 26-16 24-5-2 9-16 7-24 5Z" fill="none" stroke="url(#lg-gold)" strokeWidth="5" strokeLinejoin="round" />
-          <circle cx="60" cy="41" r="4.5" fill="#e9cd94" />
-        </motion.g>
-      </motion.svg>
+          <defs>
+            <linearGradient id="lg-box" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#d6474d" />
+              <stop offset="1" stopColor="#8a1f25" />
+            </linearGradient>
+            <linearGradient id="lg-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#f3dcaa" />
+              <stop offset="0.5" stopColor="#cba66b" />
+              <stop offset="1" stopColor="#9c7840" />
+            </linearGradient>
+          </defs>
+          {/* body */}
+          <rect x="22" y="56" width="76" height="52" rx="5" fill="url(#lg-box)" />
+          <rect x="54" y="56" width="12" height="52" fill="url(#lg-gold)" />
+          <rect x="22" y="56" width="76" height="6" fill="rgba(0,0,0,0.18)" />
+          {/* glow escaping when the lid lifts */}
+          <motion.ellipse cx="60" cy="56" rx="34" ry="6" fill="#ffe2a0" initial={false} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: 0.3 }} />
+          {/* lid + bow */}
+          <motion.g initial={false} animate={open ? { y: -34, rotate: -16, x: -6 } : { y: 0, rotate: 0, x: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 12 }} style={{ originX: '60px', originY: '50px' }}>
+            <rect x="17" y="42" width="86" height="16" rx="4" fill="url(#lg-box)" />
+            <rect x="53" y="42" width="14" height="16" fill="url(#lg-gold)" />
+            <path d="M60 42c-6-14-26-16-24-5 2 9 16 7 24 5Zm0 0c6-14 26-16 24-5-2 9-16 7-24 5Z" fill="none" stroke="url(#lg-gold)" strokeWidth="5" strokeLinejoin="round" />
+            <circle cx="60" cy="41" r="4.5" fill="#e9cd94" />
+          </motion.g>
+        </motion.svg>
+      )}
 
       {/* the letter that flies off when the code is sent */}
       <AnimatePresence>

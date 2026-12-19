@@ -13,8 +13,6 @@ import { preUploadTextures } from '../materials/realistic';
 import { Workshop, RecipientHouse, Street, type WorkshopRefs, type HouseRefs } from './Sets';
 import { FILM_LENGTH, sceneAt } from './timeline';
 import { clamp, easeInOutCubic, easeOutBack, lerp } from '../../utils/math';
-import { useExperienceStore } from '../../stores/experienceStore';
-import { playDoorbell, playHoHo, playSleighBells, playSparkle, playWhoosh } from '../../utils/sound';
 
 /* ---------------------------------------------------------------- helpers -- */
 const r = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
@@ -31,11 +29,11 @@ const KEYS: Key[] = [
   { t: 0, pos: V(0, 2.7, 5.6), look: V(0, 1.2, 0) },
   { t: 4, pos: V(-0.4, 1.85, 2.7), look: V(-0.4, 1.25, 0) },
   { t: 8, pos: V(0.05, 2.15, 3.2), look: V(0.1, 1.55, 0) },
-  { t: 11.2, pos: V(0.2, 2.6, 3.9), look: V(0.2, 2.05, 0) },
-  { t: 13, pos: V(0.6, 1.95, 2.6), look: V(0.6, 1.55, 0) },
-  { t: 16.6, pos: V(0.6, 1.9, 2.8), look: V(0.6, 1.5, 0) },
+  { t: 11.2, pos: V(0.3, 2.85, 4.7), look: V(0.35, 1.85, 0) },
+  { t: 13, pos: V(0.6, 2.25, 3.5), look: V(0.6, 1.6, 0) },
+  { t: 16.6, pos: V(0.6, 2.1, 3.4), look: V(0.6, 1.55, 0) },
   { t: 18.2, pos: V(0, 2.5, 6.2), look: V(0, 1.4, -2.2) },
-  { t: 23, pos: V(1.9, 2.1, 3.5), look: V(0.5, 1.45, -0.8) },
+  { t: 23, pos: V(-1.7, 2.05, 2.7), look: V(0.5, 1.35, -0.8) },
   { t: 25.5, pos: V(0.3, 2.4, 5.2), look: V(0, 1.4, -2.6) },
   { t: 28, pos: V(0.3, 2.4, 5.2), look: V(0, 1.4, -3) },
   { t: 40, pos: V(14, 5, 18), look: V(8, 2, 6) },
@@ -55,6 +53,16 @@ function keyPose(t: number, outPos: THREE.Vector3, outLook: THREE.Vector3) {
   const u = easeInOutCubic(r(t, a.t, b.t));
   outPos.copy(a.pos).lerp(b.pos, u);
   outLook.copy(a.look).lerp(b.look, u);
+}
+
+const sideTmp = new THREE.Vector3();
+/** Pushes a carried thing out from Santa's body so it hangs beside him rather than inside him. */
+function beside(p: THREE.Vector3, root: THREE.Object3D | null | undefined, k = 1) {
+  if (!root) return;
+  sideTmp.set(p.x - root.position.x, 0, p.z - root.position.z);
+  if (sideTmp.lengthSq() < 1e-6) return;
+  sideTmp.normalize().multiplyScalar(0.3 * k);
+  p.add(sideTmp);
 }
 
 /** Moves Santa along a polyline at time t (walking), returns whether he is walking. */
@@ -103,7 +111,6 @@ export default function DeliveryFilm({ startAt = 0, playing, onScene, onEnd, pro
   const time = useRef(startAt);
   const sceneIdx = useRef(-1);
   const ended = useRef(false);
-  const fired = useRef(new Set<string>());
 
   const workshop = useRef<THREE.Group>(null);
   const street = useRef<THREE.Group>(null);
@@ -111,6 +118,19 @@ export default function DeliveryFilm({ startAt = 0, playing, onScene, onEnd, pro
   const houseRefs = useMemo<HouseRefs>(() => ({ bell: null, doorGlow: null, porchLight: null }), []);
 
   const gift = useRef<THREE.Group>(null);
+  const giftClip = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 1000), []);
+  useEffect(() => {
+    gl.localClippingEnabled = true;
+    // Give the film's gift its own materials so the clip never touches the landing page's gift.
+    gift.current?.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = (m.material as THREE.Material).clone();
+      mat.clippingPlanes = [giftClip];
+      mat.clipShadows = true;
+      m.material = mat;
+    });
+  }, [gl, giftClip]);
   const giftBurst = useRef(0);
   const stocking = useRef<THREE.Group>(null);
   const ribbon = useRef(0);
@@ -137,17 +157,12 @@ export default function DeliveryFilm({ startAt = 0, playing, onScene, onEnd, pro
   const landing = useMemo(() => new THREE.QuadraticBezierCurve3(V(16, 4.5, 10), V(8, 1.8, 9.5), V(6.6, 0.1, 3.6)), []);
   const liftoff = useMemo(() => new THREE.QuadraticBezierCurve3(V(6.6, 0.1, 3.6), V(6.2, 3, -6), V(0, 13, -26)), []);
 
-  const workshopWalkIn = useMemo(() => [V(0, 0, -7.5), V(0, 0, -3.2), V(0.6, 0, -1.05)], []);
-  const workshopWalkOut = useMemo(() => [V(0.6, 0, -1.05), V(0.2, 0, -3.2), V(0, 0, -8)], []);
-  const doorWalk = useMemo(() => [V(5.3, 0, 3.9), V(2.6, 0, 4.4), V(0.9, 0, 3.6), V(0.15, 0.3, 2.85)], []);
+  const workshopWalkIn = useMemo(() => [V(0, 0, -7.5), V(0, 0, -3.6), V(0.62, 0, -1.55)], []);
+  const workshopWalkOut = useMemo(() => [V(0.62, 0, -1.55), V(0.2, 0, -3.6), V(0, 0, -8)], []);
+  const doorWalk = useMemo(() => [V(5.3, 0, 3.9), V(2.6, 0, 4.4), V(0.9, 0, 3.75), V(0.15, 0.3, 3.0)], []);
   const placeSpot = useMemo(() => V(0.62, 0.3, 2.42), []);
 
-  const sound = (id: string, at: number, fn: () => void) => {
-    if (time.current >= at && !fired.current.has(id)) {
-      fired.current.add(id);
-      if (!useExperienceStore.getState().muted && time.current - at < 0.5) fn();
-    }
-  };
+
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -198,9 +213,15 @@ export default function DeliveryFilm({ startAt = 0, playing, onScene, onEnd, pro
       gift.current.position.set(x, y, 0.05);
       gift.current.rotation.y = 0.5 + lift * Math.PI * 2 + across * 0.6;
       gift.current.rotation.z = Math.sin(t * 1.6) * 0.08 * lift * (1 - drop);
-      const shrink = 1 - drop * 0.35;
+      // Line the box up with the stocking and shrink it to fit the opening.
+      gift.current.rotation.y = lerp(gift.current.rotation.y, -0.35 + Math.PI * 2, e(t, 11.6, 12.6));
+      gift.current.rotation.z *= 1 - e(t, 12.2, 12.6);
+      const shrink = 1 - e(t, 11.8, 12.6) * 0.45;
       gift.current.scale.setScalar(Math.max(0.0001, appear * 0.3 * shrink));
       gift.current.visible = t < 13.9;
+      // Everything below the stocking's mouth is hidden, so the gift sinks inside instead of poking through the felt.
+      const mouthY = (stocking.current?.position.y ?? 1) + 1.2;
+      giftClip.constant = t > 12.3 ? -mouthY : 1000;
     }
 
     /* ---------------- Stocking: on the bench → in Santa's hand → in the sleigh → on the doorstep ---------------- */
@@ -218,18 +239,21 @@ export default function DeliveryFilm({ startAt = 0, playing, onScene, onEnd, pro
         if (t > 24 && santaIn.armR) {
           // Reaching hand closes around the cuff
           santaIn.armR.localToWorld(tmp.copy(handOffset));
+          beside(tmp, santaIn.root);
           const g = e(t, 24, 24.4);
           st.position.lerp(tmp.add(V(0, -0.72, 0)), g);
           st.scale.setScalar(lerp(1, 0.7, g));
         }
       } else if (t < 28) {
         santaIn.armR?.localToWorld(tmp.copy(handOffset));
+        beside(tmp, santaIn.root);
         st.position.copy(tmp).add(V(0, -0.72, 0));
         st.rotation.set(0, (santaIn.root?.rotation.y ?? 0) - 0.4, 0);
         st.scale.setScalar(0.7);
       } else if (t >= 43.4) {
         const place = e(t, 47.3, 48.7);
         santaOut.armR?.localToWorld(tmp.copy(handOffset));
+        beside(tmp, santaOut.root, 1 - place);
         tmp.add(V(0, -0.72, 0));
         st.position.lerpVectors(tmp, placeSpot, place);
         st.rotation.set(0, lerp((santaOut.root?.rotation.y ?? 0) - 0.4, 0.4, place), 0);
@@ -323,7 +347,7 @@ export default function DeliveryFilm({ startAt = 0, playing, onScene, onEnd, pro
         ro.rotation.y = lerp(ro.rotation.y, 0.25, 0.15);
       }
       animateLimbs(santaOut, t, walking);
-      if (santaOut.body) santaOut.body.rotation.x = Math.sin(r(t, 47.2, 48.9) * Math.PI) * 0.55;
+      if (santaOut.body) santaOut.body.rotation.x = Math.sin(r(t, 47.2, 48.9) * Math.PI) * 0.34;
       if (santaOut.armR) {
         const carry = t < 48.6 ? -0.9 : 0;
         const bell = Math.sin(r(t, 51, 52.8) * Math.PI);
@@ -362,18 +386,7 @@ export default function DeliveryFilm({ startAt = 0, playing, onScene, onEnd, pro
     curLook.lerp(camLook, k);
     camera.lookAt(curLook);
 
-    /* ---------------- Sound cues ---------------- */
-    sound('sparkle', 0.7, playSparkle);
-    sound('ribbon', 14, playSparkle);
-    sound('doors', 17.2, playWhoosh);
-    sound('hoho', 19.5, playHoHo);
-    sound('cut', 27.6, playWhoosh);
-    sound('bells1', 28.4, () => playSleighBells(4));
-    sound('bells2', 33, () => playSleighBells(4));
-    sound('bells3', 38, () => playSleighBells(3));
-    sound('place', 48.3, playSparkle);
-    sound('ding', 52, playDoorbell);
-    sound('vanish', 56.6, playSparkle);
+    // The film's only sound is the jingle-bell track played by the page.
   });
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { AnimatePresence, animate, motion, useInView, useIsPresent, useReducedMotion, type Variants } from 'framer-motion';
 import { useOutlet } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -27,9 +27,10 @@ export const item: Variants = {
  */
 function Frozen() {
   const outlet = useOutlet();
-  const isPresent = useIsPresent();
+  const present = useIsPresent();
+  // Live while on stage (so redirects inside one tab still show), frozen only while leaving.
   const last = useRef(outlet);
-  if (isPresent) last.current = outlet;
+  if (present) last.current = outlet;
   return last.current;
 }
 
@@ -64,7 +65,8 @@ const useToasts = create<{ list: Toast[]; push: (text: string, tone?: Tone) => v
   list: [],
   push: (text, tone = 'ok') => {
     const id = Date.now() + Math.random();
-    set((st) => ({ list: [...st.list.slice(-2), { id, text, tone }] }));
+    // A result replaces any "working on it" note, and at most two toasts show at once.
+    set((st) => ({ list: [...st.list.filter((x) => tone === 'info' || x.tone !== 'info').slice(-1), { id, text, tone }] }));
     window.setTimeout(() => set((st) => ({ list: st.list.filter((t) => t.id !== id) })), 3200);
   },
   drop: (id) => set((st) => ({ list: st.list.filter((t) => t.id !== id) })),

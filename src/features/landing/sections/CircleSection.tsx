@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { CalendarDays, Wallet, Users, Sparkles, Gift } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { useScrollScene } from '../../../hooks/useScrollScene';
-import { circleMembers, currency } from '../../../data/landing';
+import { currency } from '../../../data/landing';
 import styles from '../Landing.module.css';
 
 const FIELDS = [
@@ -10,6 +10,7 @@ const FIELDS = [
   { icon: CalendarDays, label: 'Exchange', value: '24 December, 7 pm' },
   { icon: Wallet, label: 'Budget', value: `Up to ${currency}1,500` },
 ];
+const JOINED_MEMBERS = 8;
 
 /** Section 3 — pinned. Houses light up one by one as the circle fills. */
 export function CircleSection() {
@@ -22,10 +23,9 @@ export function CircleSection() {
     reducedValue: 1,
     build: (tl, q) => {
       tl.from(q('[data-field]'), { opacity: 0, x: -24, duration: 0.08, stagger: 0.08 }, 0.02);
-      tl.from(q('[data-avatar]'), { opacity: 0, scale: 0.4, duration: 0.06, stagger: 0.075, ease: 'back.out(2)' }, 0.1);
       const counter = { n: 0 };
       tl.to(counter, {
-        n: circleMembers.length,
+        n: JOINED_MEMBERS,
         duration: 0.6,
         ease: 'none',
         onUpdate: () => {
@@ -35,29 +35,13 @@ export function CircleSection() {
       tl.from(q('[data-anim="ready"]'), { opacity: 0, y: 12, duration: 0.08 }, 0.78);
     },
     buildReduced: () => {
-      if (count.current) count.current.textContent = String(circleMembers.length);
+      if (count.current) count.current.textContent = String(JOINED_MEMBERS);
     },
   });
 
   return (
     <section data-chapter="2" id="circle" ref={root} className={styles.pinned} aria-labelledby="circle-title">
             <div className={styles.sideShade} aria-hidden />
-
-      <div className={styles.avatarRing} aria-hidden>
-        {circleMembers.map((m, i) => {
-          const a = (i / circleMembers.length) * Math.PI * 2 - Math.PI / 2;
-          return (
-            <span
-              key={m.initials}
-              data-avatar
-              className={styles.avatar}
-              style={{ left: `${50 + Math.cos(a) * 40}%`, top: `${50 + Math.sin(a) * 34}%`, background: m.hue }}
-            >
-              {m.initials}
-            </span>
-          );
-        })}
-      </div>
 
       <div className={`container ${styles.splitContent}`}>
         <div className={styles.copyBlock}>
@@ -81,7 +65,7 @@ export function CircleSection() {
               <Users size={18} />
               <span className={styles.eventLabel}>Joined</span>
               <span className={styles.eventValue}>
-                <span ref={count}>0</span> of {circleMembers.length}
+                <span ref={count}>0</span> of {JOINED_MEMBERS}
               </span>
             </div>
             <div className={styles.eventReady} data-anim="ready">

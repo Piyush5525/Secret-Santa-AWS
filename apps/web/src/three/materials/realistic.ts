@@ -77,7 +77,7 @@ export const slateMat = (size: [number, number] = [1, 1]) => {
 export const snowMat = (repeat = 1) =>
   cached(`snow${repeat}`, () =>
     new THREE.MeshStandardMaterial({
-      color: '#f4f7fa',
+      color: '#f2f6fb',
       normalMap: tex('snow_normal.webp', [repeat, repeat], false), normalScale: new THREE.Vector2(0.72, 0.72),
       roughness: 0.8,
     }),
@@ -196,3 +196,59 @@ export const skinMat = () => cached('skin', () => new THREE.MeshPhysicalMaterial
 /** Short animal hair (reindeer). */
 export const hideMat = (tint: string) =>
   cached(`hide${tint}`, () => new THREE.MeshPhysicalMaterial({ color: tint, roughness: 0.9, sheen: 0.6, sheenColor: new THREE.Color('#e8c9a6'), normalMap: tex('fur_normal.webp', [3, 3], false), normalScale: new THREE.Vector2(0.9, 0.9) }));
+
+/* ------------------------------------------------------- soft lighting -- */
+let radial: THREE.Texture | null = null;
+/** White-to-transparent radial falloff, used for contact shadows and pools of window light. */
+export function radialTex() {
+  if (radial) return radial;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  radial = new THREE.CanvasTexture(c);
+  return radial;
+}
+
+/** Soft dark patch grounding a building or tree in the snow. */
+export const contactShadowMat = () =>
+  cached('contactShadow', () => new THREE.MeshBasicMaterial({ color: '#0a1712', alphaMap: radialTex(), transparent: true, opacity: 0.55, depthWrite: false }));
+
+/**
+ * Snow lying on a roof slab: a soft, uneven blanket with a rounded lip hanging over the eave.
+ * `w` across the roof, `l` down the slope; +z is down-slope.
+ */
+export function roofSnowGeometry(w: number, l: number, seed = 1) {
+  const rand = seeded(seed);
+  const g = new THREE.PlaneGeometry(w, l, 28, 14);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const ph = rand() * 10;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const z = p.getZ(i);
+    const ex = 1 - Math.pow(Math.abs(x) / (w / 2), 6); // thins out at the gable ends
+    const ez = 1 - Math.pow(Math.abs(z) / (l / 2), 8);
+    const lump = 0.55 + 0.3 * Math.sin(x * 9 + ph) * Math.cos(z * 6 + ph * 0.7) + 0.25 * Math.sin(x * 23 + z * 17 + ph) + (rand() - 0.5) * 0.12;
+    // edges droop over the roof so no dark slab edge shows
+    const droop = Math.max(0, 1 - ex) * 0.05;
+    p.setY(i, (0.03 + 0.06 * lump) * Math.max(0.15, Math.min(ex, ez + 0.4)) - droop);
+  }
+  g.computeVertexNormals();
+  // the overhanging lip along the eave
+  const lip = new THREE.CylinderGeometry(0.06, 0.06, w * 0.97, 12, 1, false, 0, Math.PI * 2);
+  lip.rotateZ(Math.PI / 2);
+  lip.rotateX(Math.PI / 2);
+  lip.scale(1, 0.9, 1.1);
+  lip.translate(0, -0.005, l / 2 - 0.02);
+  const merged = mergeGeometries([g.toNonIndexed(), lip.toNonIndexed()].map((x) => {
+    for (const k of Object.keys(x.attributes)) if (!['position', 'normal', 'uv'].includes(k)) x.deleteAttribute(k);
+    return x;
+  }))!;
+  return merged;
+}

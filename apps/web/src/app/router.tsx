@@ -56,7 +56,7 @@ export const routes: RouteObject[] = [
               { path: 'match', element: page(<MatchPage />) },
               { path: 'shop', element: page(<ShopPage />) },
               { path: 'chat', element: page(<ChatPage />) },
-              { path: '*', element: <Navigate to="." replace /> },
+              { path: '*', element: <Navigate to=".." relative="path" replace /> },
             ],
           },
         ],

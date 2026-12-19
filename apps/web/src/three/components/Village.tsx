@@ -4,9 +4,10 @@ import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { seeded, damp } from '../../utils/math';
 import { glowSprite } from '../materials/glow';
-import { brickMat, plasterMat, woodMat, slateMat, snowMat, stoneMat, trimMat, metalMat, brassMat, windowMat, spruceGeometry, spruceMat } from '../materials/realistic';
+import { brickMat, plasterMat, woodMat, slateMat, snowMat, stoneMat, trimMat, metalMat, brassMat, windowMat, roofSnowGeometry, contactShadowMat, radialTex } from '../materials/realistic';
 import { PoolLight, type PoolLightHandle } from './LightPool';
 import { StaticMerge } from './StaticMerge';
+import { TreeCards } from './TreeCards';
 import type { ProgressRef } from '../types';
 
 /* ---------------------------------------------------------------- styles -- */
@@ -112,6 +113,10 @@ export function House({ position, rotation = 0, size = [1.4, 1, 1.2], style = 0,
     () => new THREE.SpriteMaterial({ map: glowSprite(), color: '#ffae4a', transparent: true, opacity: start * 0.28, depthWrite: false, blending: THREE.AdditiveBlending }),
     [start],
   );
+  const spill = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: '#ffb35c', alphaMap: radialTex(), transparent: true, opacity: start * 0.5, depthWrite: false, blending: THREE.AdditiveBlending }),
+    [start],
+  );
   const porch = useRef<PoolLightHandle>(null);
   const level = useRef(start);
 
@@ -121,6 +126,7 @@ export function House({ position, rotation = 0, size = [1.4, 1, 1.2], style = 0,
     level.current = damp(level.current, on, 3, dt);
     glass.emissiveIntensity = level.current * 1.6;
     glow.opacity = level.current * 0.28;
+    spill.opacity = level.current * 0.5;
     if (porch.current) porch.current.intensity = level.current * 1.4;
   });
 
@@ -128,8 +134,8 @@ export function House({ position, rotation = 0, size = [1.4, 1, 1.2], style = 0,
     const rise = d * 0.42;
     const a = Math.atan2(rise, d / 2);
     const slab = (d / 2 + 0.16) / Math.cos(a);
-    return { rise, a, slab, gable: gableGeometry(d, rise, w) };
-  }, [w, d]);
+    return { rise, a, slab, gable: gableGeometry(d, rise, w), snow: roofSnowGeometry(w + 0.34, slab + 0.02, seed) };
+  }, [w, d, seed]);
 
   const icicles = useRef<THREE.InstancedMesh>(null);
   const icicleCount = 9;
@@ -156,6 +162,13 @@ export function House({ position, rotation = 0, size = [1.4, 1, 1.2], style = 0,
 
   return (
     <group position={position} rotation-y={rotation}>
+      {/* soft contact shadow and warm light spilling onto the snow */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 0]} scale={[w * 1.9, d * 1.9, 1]} material={contactShadowMat()}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.016, d / 2 + 0.45]} scale={[w * 1.6, 0.9, 1]} material={spill}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
       <StaticMerge>
       {/* foundation */}
       <mesh position={[0, 0.05, 0]} material={stoneMat()}>
@@ -173,10 +186,10 @@ export function House({ position, rotation = 0, size = [1.4, 1, 1.2], style = 0,
         const c = new THREE.Vector3(0, h + geo.rise, 0).addScaledVector(dir, geo.slab / 2);
         return (
           <group key={s} position={c} rotation-x={s * geo.a}>
-            <mesh material={roof} position={[0, 0.035, 0]}>
-              <boxGeometry args={[w + 0.3, 0.07, geo.slab]} />
+            <mesh material={roof} position={[0, 0.02, 0]}>
+              <boxGeometry args={[w + 0.3, 0.04, geo.slab]} />
             </mesh>
-            <RoundedBox args={[w + 0.26, 0.055, geo.slab - 0.1]} radius={0.025} smoothness={3} position={[0, 0.085, -s * 0.05]} material={snowMat(2)} />
+            <mesh geometry={geo.snow} material={snowMat(2)} position={[0, 0.035, 0]} rotation-y={s < 0 ? Math.PI : 0} />
           </group>
         );
       })}
@@ -264,43 +277,6 @@ export function House({ position, rotation = 0, size = [1.4, 1, 1.2], style = 0,
 }
 
 /* ------------------------------------------------------------------ pines -- */
-const SPRUCES = [1, 2, 3].map((s) => spruceGeometry(s * 17));
-
-/** A snowy spruce. Prefer <Pines> for many trees. */
-export function Pine({ position, scale = 1, seed = 0 }: { position: [number, number, number]; scale?: number; seed?: number }) {
-  return <mesh geometry={SPRUCES[seed % SPRUCES.length]} material={spruceMat()} position={position} scale={scale} rotation-y={seed * 1.7} />;
-}
-
-/** Many spruces in three instanced draw calls. */
-export function Pines({ items }: { items: { position: [number, number, number]; scale: number }[] }) {
-  const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
-  const groups = useMemo(() => SPRUCES.map((_, v) => items.filter((_, i) => i % SPRUCES.length === v)), [items]);
-  useLayoutEffect(() => {
-    const o = new THREE.Object3D();
-    groups.forEach((list, v) => {
-      const m = refs.current[v];
-      if (!m) return;
-      list.forEach((p, i) => {
-        o.position.set(...p.position);
-        o.rotation.y = i * 2.3 + v;
-        o.scale.setScalar(p.scale);
-        o.updateMatrix();
-        m.setMatrixAt(i, o.matrix);
-      });
-      m.count = list.length;
-      m.instanceMatrix.needsUpdate = true;
-      m.computeBoundingSphere();
-    });
-  }, [groups]);
-  return (
-    <>
-      {SPRUCES.map((g, v) => (
-        <instancedMesh key={v} ref={(m) => (refs.current[v] = m)} args={[g, spruceMat(), Math.max(1, groups[v].length)]} />
-      ))}
-    </>
-  );
-}
-
 /* ----------------------------------------------------------------- ground -- */
 /** Gently undulating snowfield. */
 export function SnowGround({ size = 60, y = 0 }: { size?: number; y?: number }) {
@@ -355,6 +331,8 @@ export function LampPost({ position }: { position: [number, number, number] }) {
 
 /* ---------------------------------------------------------------- village -- */
 interface VillageProps {
+  /** Leave out houses at these (local) positions, e.g. where a camera flies low. */
+  exclude?: (x: number, z: number) => boolean;
   lightRef?: ProgressRef;
   count?: number;
   radius?: number;
@@ -363,7 +341,7 @@ interface VillageProps {
 }
 
 /** A ring of cottages around a central square, with spruces on the outskirts. */
-export function Village({ lightRef, count = 9, radius = 4.2, seed = 5, lamps = true }: VillageProps) {
+export function Village({ lightRef, count = 9, radius = 4.2, seed = 5, lamps = true, exclude }: VillageProps) {
   const layout = useMemo(() => {
     const rand = seeded(seed);
     const houses = Array.from({ length: count }, (_, i) => {
@@ -388,10 +366,12 @@ export function Village({ lightRef, count = 9, radius = 4.2, seed = 5, lamps = t
 
   return (
     <group>
-      {layout.houses.map((h, i) => (
-        <House key={i} {...h} lightRef={lightRef} />
-      ))}
-      <Pines items={layout.pines} />
+      {layout.houses
+        .filter((h) => !exclude?.(h.position[0], h.position[2]))
+        .map((h, i) => (
+          <House key={i} {...h} lightRef={lightRef} />
+        ))}
+      <TreeCards items={layout.pines} />
       {lamps &&
         [0.6, 2.2, 3.8, 5.3].map((a, i) => (
           <LampPost key={i} position={[Math.sin(a) * (radius - 1.6), 0, Math.cos(a) * (radius - 1.6)]} />

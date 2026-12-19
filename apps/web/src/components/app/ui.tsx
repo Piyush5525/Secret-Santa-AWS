@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useEffect, useId, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
@@ -11,9 +12,9 @@ import s from './ui.module.css';
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /* ---------------------------------------------------------------- layout -- */
-export function Page({ title, eyebrow, lead, actions, children, wide = false }: { title?: ReactNode; eyebrow?: string; lead?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
+export function Page({ title, eyebrow, lead, actions, children, wide = false, columns = false }: { title?: ReactNode; eyebrow?: string; lead?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean; /** Two columns of cards on large screens. */ columns?: boolean }) {
   return (
-    <motion.div className={`${s.page} ${wide ? s.wide : ''}`} variants={stagger} initial="hidden" animate="show">
+    <motion.div className={`${s.page} ${wide ? s.wide : ''} ${columns ? s.columns : ''}`} variants={stagger} initial="hidden" animate="show">
       {(title || eyebrow) && (
         <motion.header className={s.pageHead} variants={item}>
           {eyebrow && <span className={s.eyebrow}>{eyebrow}</span>}
@@ -27,11 +28,20 @@ export function Page({ title, eyebrow, lead, actions, children, wide = false }: 
   );
 }
 
+/** Moves the soft light under the pointer (CSS variables, so no re-render). */
+function spotlight(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType !== 'mouse') return;
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+}
+
 export function Card({ children, tone = 'dark', className, as = 'section' }: { children: ReactNode; tone?: 'dark' | 'cream' | 'gold'; className?: string; as?: 'section' | 'div' | 'article' }) {
   const M = motion[as];
   return (
-    <M className={`${s.card} ${s[`card_${tone}`]} ${className ?? ''}`} variants={item}>
+    <M className={`${s.card} ${s[`card_${tone}`]} ${className ?? ''}`} variants={item} onPointerMove={spotlight}>
       {tone === 'gold' && <span className={s.cardGlow} aria-hidden />}
+      <span className={s.cardSpot} aria-hidden />
       {children}
     </M>
   );

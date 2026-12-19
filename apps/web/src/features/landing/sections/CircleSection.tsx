@@ -22,7 +22,6 @@ export function CircleSection() {
     reducedValue: 1,
     build: (tl, q) => {
       tl.from(q('[data-field]'), { opacity: 0, x: -24, duration: 0.08, stagger: 0.08 }, 0.02);
-      tl.from(q('[data-avatar]'), { opacity: 0, scale: 0.4, duration: 0.06, stagger: 0.075, ease: 'back.out(2)' }, 0.1);
       const counter = { n: 0 };
       tl.to(counter, {
         n: circleMembers.length,
@@ -41,23 +40,7 @@ export function CircleSection() {
 
   return (
     <section data-chapter="2" id="circle" ref={root} className={styles.pinned} aria-labelledby="circle-title">
-            <div className={styles.sideShade} aria-hidden />
-
-      <div className={styles.avatarRing} aria-hidden>
-        {circleMembers.map((m, i) => {
-          const a = (i / circleMembers.length) * Math.PI * 2 - Math.PI / 2;
-          return (
-            <span
-              key={m.initials}
-              data-avatar
-              className={styles.avatar}
-              style={{ left: `${50 + Math.cos(a) * 40}%`, top: `${50 + Math.sin(a) * 34}%`, background: m.hue }}
-            >
-              {m.initials}
-            </span>
-          );
-        })}
-      </div>
+      <div className={styles.sideShade} aria-hidden />
 
       <div className={`container ${styles.splitContent}`}>
         <div className={styles.copyBlock}>

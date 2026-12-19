@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Canvas } from '@react-three/fiber';
 import { Bloom, Vignette } from '@react-three/postprocessing';
 import { WebGLBoundary } from '../../three/components/WebGLBoundary';
 import { SafeEffectComposer } from '../../three/components/SafeEffectComposer';
 import { AnimatePresence, motion } from 'framer-motion';
 import * as THREE from 'three';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Volume2, VolumeX, SkipForward, RotateCcw, ArrowLeft, Pause, Play, Bell, Gift } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { useExperienceStore } from '../../stores/experienceStore';
@@ -48,6 +49,14 @@ export default function DeliveryPage() {
   const [forcePlay, setForcePlay] = useState(false);
 
   const bar = useRef<HTMLDivElement>(null);
+  // Background music: the jingle-bell track at 40% volume, looped for the whole film.
+  const music = useRef<HTMLAudioElement | null>(null);
+  if (!music.current && typeof Audio !== 'undefined') {
+    music.current = new Audio(`${import.meta.env.BASE_URL}audio/jingle-bell.mp3`);
+    music.current.loop = true;
+    music.current.volume = 0.4;
+    music.current.preload = 'auto';
+  }
   const fade = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
 
@@ -68,8 +77,24 @@ export default function DeliveryPage() {
 
   const onSound = () => {
     unlockAudio();
+    // Start straight from the click so the browser allows it.
+    if (muted && playing && !ended) music.current?.play().catch(() => {});
     toggleMuted();
   };
+
+  const showing = !reduced || forcePlay;
+  // Play the track only while the film runs with sound on.
+  useEffect(() => {
+    const a = music.current;
+    if (!a) return;
+    if (showing && playing && !ended && !muted) a.play().catch(() => {});
+    else a.pause();
+  }, [showing, playing, ended, muted]);
+  // Replay and Skip start the track again from the top.
+  useEffect(() => {
+    if (music.current) music.current.currentTime = 0;
+  }, [run]);
+  useEffect(() => () => music.current?.pause(), []);
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
@@ -102,19 +127,14 @@ export default function DeliveryPage() {
             <Suspense fallback={<div className={styles.loading}>Warming up the workshop…</div>}>
               <Canvas
                 key={run}
-                dpr={tier === 'high' ? [1, 1.6] : [1, 1.25]}
+                dpr={tier === 'high' ? [1, 1.5] : [1, 1.25]}
                 camera={{ position: [0, 2.7, 5.6], fov: 42, near: 0.1, far: 300 }}
                 gl={{ antialias: tier !== 'low', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+                onCreated={({ gl }) => {
+                  gl.debug.checkShaderErrors = import.meta.env.DEV;
+                }}
               >
-                <DeliveryFilm
-                  startAt={startAt}
-                  playing={playing}
-                  onScene={setScene}
-                  onEnd={() => setEnded(true)}
-                  progressBar={bar}
-                  fade={fade}
-                  ring={ring}
-                />
+                <DeliveryFilm startAt={startAt} playing={playing} onScene={setScene} onEnd={() => setEnded(true)} progressBar={bar} fade={fade} ring={ring} />
                 {tier !== 'low' && (
                   <SafeEffectComposer multisampling={0}>
                     <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.85} luminanceSmoothing={0.2} />

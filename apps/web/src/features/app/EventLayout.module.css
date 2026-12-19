@@ -104,3 +104,10 @@
     font-size: 0.82rem;
   }
 }
+
+@media (min-width: 1100px) {
+  .headWide {
+    max-width: 1040px;
+    padding-inline: var(--space-5);
+  }
+}

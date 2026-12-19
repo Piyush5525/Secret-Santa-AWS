@@ -8,6 +8,7 @@ import { ChristmasTree, type OrnamentSpec } from '../components/ChristmasTree';
 import { Village } from '../components/Village';
 import { SleighTeam } from '../components/SleighTeam';
 import { PoolLight } from '../components/LightPool';
+import { TreeCards } from '../components/TreeCards';
 import { tex } from '../materials/realistic';
 import { glowSprite } from '../materials/glow';
 import { tagFace } from '../materials/textures';
@@ -44,10 +45,10 @@ export function GiftStation() {
         <GoldBurst progressRef={burstRef} position={[0, 0.65, 0]} height={3.6} />
         <PoolLight position={[0, 2.5, 2.5]} color="#ffd39a" intensity={10} distance={9} decay={1.8} />
       </group>
-      <GiftBox position={[-0.6, 0.27, 1.4]} scale={0.4} rotation={[0, 0.6, 0]} wrap={colors.green} innerGlow={false} />
+      <GiftBox position={[2.3, 0.27, 2.1]} scale={0.4} rotation={[0, 0.6, 0]} wrap={colors.green} innerGlow={false} />
       <GiftBox position={[4.4, 0.24, 1.6]} scale={0.34} rotation={[0, -0.4, 0]} wrap={colors.cream} ribbon={colors.red} innerGlow={false} />
       <ChristmasTree height={6.2} radius={2.3} position={[6.4, 0.1, -4.4]} seed={4} />
-      <ChristmasTree height={4.2} radius={1.6} position={[10, 0.1, -12]} seed={9} decorate={false} lightsIntensity={0.7} />
+      <TreeCards items={[{ position: [10, 0.05, -12], scale: 2.1 }, { position: [-7, 0.05, -9], scale: 1.8 }, { position: [13.5, 0.05, -7], scale: 1.5 }]} />
     </group>
   );
 }
@@ -163,12 +164,13 @@ export function TagStation() {
 
 /* ------------------------------------------------------------ Wishlist ---- */
 const FLOATERS: { pos: [number, number, number]; wrap: string; ribbon: string; s: number; r: number }[] = [
-  { pos: [-3.2, 1.1, -1], wrap: colors.green, ribbon: colors.gold, s: 0.55, r: 0.4 },
-  { pos: [3.4, 1.6, -2], wrap: colors.red, ribbon: colors.gold, s: 0.7, r: -0.5 },
-  { pos: [-3.8, -1.5, -2.5], wrap: colors.cream, ribbon: colors.red, s: 0.5, r: 0.9 },
-  { pos: [3.6, -1.3, -0.5], wrap: '#C29A5B', ribbon: colors.red, s: 0.45, r: -0.2 },
-  { pos: [0.2, 2.5, -4], wrap: colors.red, ribbon: colors.gold, s: 0.4, r: 0.2 },
-  { pos: [-1.2, -2.4, -5], wrap: colors.green, ribbon: colors.gold, s: 0.5, r: 1.2 },
+  // All kept on the right and at the back, so none drift over the chapter's text on the left.
+  { pos: [1.4, 2.4, -3.5], wrap: colors.green, ribbon: colors.gold, s: 0.5, r: 0.4 },
+  { pos: [3.6, 1.6, -2], wrap: colors.red, ribbon: colors.gold, s: 0.7, r: -0.5 },
+  { pos: [5.4, -1.1, -3.2], wrap: colors.cream, ribbon: colors.red, s: 0.5, r: 0.9 },
+  { pos: [3.2, -1.5, -0.6], wrap: '#C29A5B', ribbon: colors.red, s: 0.45, r: -0.2 },
+  { pos: [0.9, -2.3, -4.5], wrap: colors.red, ribbon: colors.gold, s: 0.4, r: 0.2 },
+  { pos: [6.6, 2.7, -6], wrap: colors.green, ribbon: colors.gold, s: 0.5, r: 1.2 },
 ];
 
 export function WishStation() {

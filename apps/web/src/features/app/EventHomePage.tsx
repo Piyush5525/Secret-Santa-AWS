@@ -97,7 +97,7 @@ export default function EventHomePage() {
   const profileDone = profile.data?.profileDone;
 
   return (
-    <Page eyebrow={open ? 'Waiting for the draw' : event.status === 'DRAWN' ? 'Names are drawn' : 'All wrapped up'} title={open ? 'Get ready, Santa' : 'Your Secret Santa'}>
+    <Page columns eyebrow={open ? 'Waiting for the draw' : event.status === 'DRAWN' ? 'Names are drawn' : 'All wrapped up'} title={open ? 'Get ready, Santa' : 'Your Secret Santa'}>
       <Card>
         <DayCountdown day={event.giftDay} label="Gift day" />
         <div className={s.chipsRow}>
@@ -151,7 +151,7 @@ export default function EventHomePage() {
       )}
 
       {!isOrganizer && event.status !== 'DONE' && (
-        <button className={s.leaveBtn} onClick={() => setLeaving(true)}>
+        <button className={`${s.leaveBtn} span-all`} onClick={() => setLeaving(true)}>
           <DoorOpen size={15} /> Leave this event
         </button>
       )}

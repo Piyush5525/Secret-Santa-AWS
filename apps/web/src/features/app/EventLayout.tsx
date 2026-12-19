@@ -74,7 +74,7 @@ export function EventLayout() {
   return (
     <>
       <div className={s.head}>
-        <div className={s.headInner}>
+        <div className={`${s.headInner} ${section === '' || section === 'match' ? s.headWide : ''}`}>
           <span className={s.name}>{event.data.name}</span>
           <span className={s.nick}>
             You are <strong>{me.nickname}</strong>
