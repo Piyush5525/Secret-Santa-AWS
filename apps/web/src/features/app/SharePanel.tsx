@@ -1,9 +1,9 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Check, CheckCheck, Copy, Globe, MessageCircle, Monitor, Share2 } from 'lucide-react';
-import { Button, Modal } from '../../components/app/ui';
+import { Button, Modal, TextInput } from '../../components/app/ui';
 import s from './screens.module.css';
-import { toast } from '../../components/app/motion';
-import { isMobileDevice, whatsappInviteText, whatsappUrl } from './whatsappInvite';
+import { Confetti, toast } from '../../components/app/motion';
+import { INVITE_TONES, NOTE_MAX, isMobileDevice, whatsappInviteText, whatsappUrl, type InviteTone } from './whatsappInvite';
 
 /** The link people open to join. Built from this site's own address so it works on any host. */
 export const inviteLink = (code: string) => `${window.location.origin}${import.meta.env.VITE_ROUTER === 'hash' ? '/#' : ''}/?invite=${code}`;
@@ -46,8 +46,11 @@ export function SharePanel({ code, eventName, budgetInr, giftDay }: { code: stri
   const [copied, setCopied] = useState(false);
   const [waOpen, setWaOpen] = useState(false);
   const [msgCopied, setMsgCopied] = useState(false);
+  const [tone, setTone] = useState<InviteTone>('classic');
+  const [note, setNote] = useState('');
+  const [burst, setBurst] = useState(0);
   const link = inviteLink(code);
-  const message = whatsappInviteText({ eventName, link, code, budgetInr, giftDay });
+  const message = whatsappInviteText({ eventName, link, code, budgetInr, giftDay, note }, tone);
   const mobile = isMobileDevice();
   const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -61,11 +64,14 @@ export function SharePanel({ code, eventName, budgetInr, giftDay }: { code: stri
   const copyMessage = async () => {
     await copyText(message);
     setMsgCopied(true);
+    setBurst((b) => b + 1);
     toast('Invite message copied: paste it into any chat');
     window.setTimeout(() => setMsgCopied(false), 2000);
   };
 
   const send = (target: 'auto' | 'app' | 'web') => {
+    setBurst((b) => b + 1);
+    toast('Opening WhatsApp… pick the chat and hit send 🎁');
     const url = whatsappUrl(message, target);
     if (url.startsWith('whatsapp://')) window.location.href = url;
     else window.open(url, '_blank', 'noopener');
@@ -101,7 +107,28 @@ export function SharePanel({ code, eventName, budgetInr, giftDay }: { code: stri
       </div>
 
       <Modal open={waOpen} onClose={() => setWaOpen(false)} title="Invite on WhatsApp">
-        <p className={s.waLead}>This is exactly how your invite will look in the chat.</p>
+        <p className={s.waLead}>Pick a mood, add a line of your own, and see exactly how it lands in the chat.</p>
+
+        <div className={s.waTones} role="radiogroup" aria-label="Message mood">
+          {INVITE_TONES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={tone === t.id}
+              className={`${s.waTone} ${tone === t.id ? s.waToneOn : ''}`}
+              onClick={() => setTone(t.id)}
+              title={t.blurb}
+            >
+              <span aria-hidden>{t.emoji}</span> {t.label}
+            </button>
+          ))}
+        </div>
+
+        <label className={s.waNote}>
+          <span>Personal note <em>(optional)</em></span>
+          <TextInput value={note} maxLength={NOTE_MAX} placeholder="Hey fam! This year we're doing it properly 👀" onChange={(e) => setNote(e.target.value)} />
+        </label>
 
         <div className={s.waPhone}>
           <div className={s.waHeader}>
@@ -112,7 +139,7 @@ export function SharePanel({ code, eventName, budgetInr, giftDay }: { code: stri
             </div>
           </div>
           <div className={s.waChat}>
-            <div className={s.waBubble}>
+            <div className={s.waBubble} key={tone}>
               <div className={s.waCard} aria-hidden>
                 <span className={s.waCardIcon}>🎁</span>
                 <div>
@@ -145,6 +172,7 @@ export function SharePanel({ code, eventName, budgetInr, giftDay }: { code: stri
         </div>
         <p className={s.waFine}>WhatsApp opens with the message ready. Just choose who to send it to.</p>
       </Modal>
+      <Confetti fire={burst} origin={[0.5, 0.8]} count={70} />
     </div>
   );
 }

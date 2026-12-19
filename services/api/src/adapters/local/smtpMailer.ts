@@ -22,7 +22,7 @@ export class SmtpMailer implements Mailer {
       from: this.from,
       to: message.to,
       subject: message.subject,
-      text: message.text,
+      text: message.plainText ?? message.text,
       ...(message.html ? { html: message.html } : {}),
     });
   }

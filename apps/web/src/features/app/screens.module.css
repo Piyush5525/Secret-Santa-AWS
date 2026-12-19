@@ -1071,3 +1071,70 @@
     transition: none;
   }
 }
+
+/* WhatsApp invite: tone picker, personal note, bubble entrance */
+.waTones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.waTone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--c-line-on-dark);
+  background: rgba(7, 19, 14, 0.45);
+  color: var(--c-text-on-dark);
+  font: 500 0.84rem var(--font-body);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.waTone:hover {
+  border-color: var(--c-gold);
+  transform: translateY(-1px);
+}
+.waTone:focus-visible {
+  outline: 2px solid var(--c-gold-bright);
+  outline-offset: 2px;
+}
+.waToneOn {
+  background: linear-gradient(135deg, var(--c-gold-bright), var(--c-gold));
+  border-color: var(--c-gold-bright);
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.waNote {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: var(--space-3);
+  font-size: 0.8rem;
+  color: var(--c-text-muted-on-dark);
+}
+.waNote em {
+  font-style: normal;
+  opacity: 0.7;
+}
+.waBubble {
+  animation: waBubbleIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes waBubbleIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waBubble {
+    animation: none;
+  }
+  .waTone {
+    transition: none;
+  }
+}

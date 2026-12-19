@@ -3,7 +3,7 @@ import { AppError, isOtpCode, normalizeEmail } from '@sss/shared';
 import type { AuthProvider, Session, TokenClaims } from '../../ports/auth';
 import type { Mailer } from '../../ports/mailer';
 import { signToken, verifySignedToken } from './token';
-import { otpEmailHtml, otpEmailSubject } from '../../services/otpEmail';
+import { otpEmailHtml, otpEmailSubject, otpEmailText } from '../../services/otpEmail';
 
 /**
  * The user id of an email: HMAC(TOKEN_SECRET, email), shaped like a UUID. Stable across restarts,
@@ -73,6 +73,7 @@ export class LocalAuthProvider implements AuthProvider {
       subject: otpEmailSubject(code),
       text: code,
       html: otpEmailHtml(code, OTP_TTL_MS / 60_000),
+      plainText: otpEmailText(code, OTP_TTL_MS / 60_000),
       kind: 'OTP',
     });
   }
