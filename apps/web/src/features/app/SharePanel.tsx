@@ -71,10 +71,23 @@ export function SharePanel({ code, eventName, budgetInr, giftDay }: { code: stri
 
   const send = (target: 'auto' | 'app' | 'web') => {
     setBurst((b) => b + 1);
-    toast('Opening WhatsApp… pick the chat and hit send 🎁');
     const url = whatsappUrl(message, target);
-    if (url.startsWith('whatsapp://')) window.location.href = url;
-    else window.open(url, '_blank', 'noopener');
+    if (!url.startsWith('whatsapp://')) {
+      toast('Opening WhatsApp… pick the chat and hit send 🎁');
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
+    // Opening the app hands focus to it. If this page still has focus a moment later, the app
+    // didn't open (not installed, or the browser's "Open WhatsApp?" prompt was dismissed).
+    toast('Opening the WhatsApp app… if your browser asks, choose "Open WhatsApp" 🎁');
+    let left = false;
+    const onBlur = () => (left = true);
+    window.addEventListener('blur', onBlur, { once: true });
+    window.setTimeout(() => {
+      window.removeEventListener('blur', onBlur);
+      if (!left && document.hasFocus()) toast('WhatsApp app didn’t open? Use “WhatsApp Web” or “Copy message” instead.', 'info');
+    }, 2500);
+    window.location.href = url;
   };
 
   const share = async () => {

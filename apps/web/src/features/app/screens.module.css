@@ -971,7 +971,7 @@
 }
 .waChat {
   padding: 1rem 0.9rem 1.1rem;
-  max-height: min(42vh, 360px);
+  max-height: min(34vh, 300px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(233, 237, 239, 0.25) transparent;
@@ -1049,6 +1049,13 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
   margin-top: var(--space-4);
+  /* Pinned to the bottom of the dialog so the send buttons are always in reach. */
+  position: sticky;
+  bottom: calc(-1 * var(--space-5));
+  z-index: 1;
+  padding: var(--space-3) 0 var(--space-5);
+  margin-bottom: calc(-1 * var(--space-5));
+  background: linear-gradient(to bottom, rgba(19, 48, 42, 0), #13302a 22%);
 }
 .waActions > :first-child {
   grid-column: 1 / -1;
