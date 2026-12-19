@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { Clapperboard, Gift, Heart, ShoppingBag, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Clapperboard, ExternalLink, Gift, Heart, ShoppingBag, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { api, call, ApiError, keys, POLL_MS } from '../../services/api';
 import { Badge, Button, Card, CardTitle, DayCountdown, Empty, ErrorState, Loading, Page } from '../../components/app/ui';
 import { inr } from '../../utils/dates';
 import { useEventCtx } from './EventLayout';
-import { AmazonLink, OrderTracker, ReviewView } from './OrderExtras';
+import { OrderTracker, ReviewView } from './OrderExtras';
 import { ProductCard } from './ProductCard';
 import s from './screens.module.css';
 
@@ -72,7 +72,11 @@ export default function MatchPage() {
           <ProductCard product={order.product} compact />
           <p className={s.price}>Price {inr(order.product.priceInr)} · delivery included</p>
           {order.status !== 'CANCELLED' && <OrderTracker steps={order.tracker} />}
-          {order.status !== 'CANCELLED' && <AmazonLink eventId={id} url={order.amazonUrl} />}
+          {order.amazonUrl && (
+            <a href={order.amazonUrl} target="_blank" rel="noopener noreferrer nofollow" className={s.amazonLink}>
+              <ExternalLink size={14} /> View on Amazon
+            </a>
+          )}
           {order.review && (
             <>
               <strong className={s.reviewHead}>Their review</strong>
@@ -127,7 +131,7 @@ export default function MatchPage() {
 
       {!order && <Ideas eventId={id} />}
 
-      <p className={`${s.fine} span-all`}>In Chats you can send {r.nickname} emojis and stickers, and react to what they say. They’ll never know it’s you.</p>
+      <p className={`${s.fine} span-all`}>In Chats you can send {r.nickname} quick chats and teasers. They’ll never know it’s you.</p>
     </Page>
   );
 }

@@ -185,6 +185,8 @@ export function createApi({ baseUrl, getToken, fetchImpl }: ApiOptions) {
       request<{ ideas: GiftIdeaDto[] }>('GET', `${events(id)}/me/suggestions`),
     placeOrder: (id: string, productId: string, amazonUrl?: string) =>
       request<{ orderId: string; status: string }>('POST', `${events(id)}/me/order`, amazonUrl ? { productId, amazonUrl } : { productId }),
+    placeCustomOrder: (id: string, custom: { amazonUrl: string; title: string; priceInr: number; category: string }) =>
+      request<{ orderId: string; status: string }>('POST', `${events(id)}/me/order`, { custom }),
     setOrderLink: (id: string, amazonUrl: string | null) =>
       request<{ amazonUrl: string | null }>('PUT', `${events(id)}/me/order/link`, { amazonUrl }),
     review: (id: string, rating: number, text?: string) =>

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatedOutlet, Toaster } from '../../components/app/motion';
+import { AnimatedOutlet, Toaster, toast } from '../../components/app/motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Bell, LogOut, CalendarHeart, BellOff } from 'lucide-react';
@@ -52,6 +52,22 @@ function NotificationBell() {
   });
   const list = data?.notifications ?? [];
   const unread = list.filter((n) => !n.read).length;
+
+  // A little pop-up when something new arrives (not for what was already there on load).
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!data) return;
+    if (seen.current === null) {
+      seen.current = new Set(list.map((n) => n.notifId));
+      return;
+    }
+    for (const n of list) {
+      if (!seen.current.has(n.notifId)) {
+        seen.current.add(n.notifId);
+        if (!n.read) toast(n.text);
+      }
+    }
+  }, [data, list]);
 
   useEffect(() => {
     if (!open) return;

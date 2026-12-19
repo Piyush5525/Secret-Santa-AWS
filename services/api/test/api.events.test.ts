@@ -275,7 +275,7 @@ describe('profile and wishlist', () => {
     expect(users).toHaveLength(2);
   });
 
-  it('PUT wishlist saves up to 10 catalog products and replaces the old list', async () => {
+  it('PUT wishlist saves up to 3 catalog products and replaces the old list', async () => {
     const { eventId, users } = await api.createEvent(2);
     const token = users[1]!.token;
     const put = (productIds: unknown) =>
@@ -308,7 +308,8 @@ describe('profile and wishlist', () => {
       'plants',
     ].map((s) => `${s}-01`);
     expect((await put(eleven)).status).toBe(400);
-    expect((await put(eleven.slice(0, 10))).status).toBe(200);
+    expect((await put(eleven.slice(0, 4))).status).toBe(400);
+    expect((await put(eleven.slice(0, 3))).status).toBe(200);
     expect((await put([])).status).toBe(200);
   });
 

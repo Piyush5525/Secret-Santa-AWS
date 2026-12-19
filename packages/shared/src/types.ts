@@ -95,6 +95,9 @@ export interface OrderRecord {
   amazonUrl?: string;
   /** The receiver's review of the gift, set once after DELIVERED. */
   review?: { rating: number; text?: string; at: string };
+  /** When the next playful teaser mail may go to the receiver (random). Stops once delivered. */
+  nextTeaseAt?: string;
+  teaseCount?: number;
 }
 
 /**
@@ -131,7 +134,8 @@ export type NotificationType =
   | 'MATCH_CHANGED'
   | 'ORDER_UPDATE'
   | 'GIFT_REACTION'
-  | 'GIFT_REVIEW';
+  | 'GIFT_REVIEW'
+  | 'CHAT_MESSAGE';
 
 export interface NotificationRecord {
   memberId: string;

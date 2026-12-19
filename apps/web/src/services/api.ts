@@ -24,7 +24,9 @@ const PHOTOS = new Set(
   ),
 );
 export const productPhoto = (p: { productId: string; imageUrl: string }) =>
-  PHOTOS.has(p.productId) ? `${import.meta.env.BASE_URL}products/${p.productId}.webp` : imageSrc(p.imageUrl);
+  p.productId.startsWith('custom-')
+    ? `${import.meta.env.BASE_URL}products/custom-gift.svg`
+    : PHOTOS.has(p.productId) ? `${import.meta.env.BASE_URL}products/${p.productId}.webp` : imageSrc(p.imageUrl);
 
 export interface FieldErrors {
   [field: string]: string;

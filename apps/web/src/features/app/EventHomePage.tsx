@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, Crown, DoorOpen, Gift, Hourglass, MessagesSquare, PackageOpen, Truck, UserRound } from 'lucide-react';
-const THANK_YOU_QUICK_ID = 'thanks:thank-you-santa';
+import { THANK_YOU_STICKER_ID } from '@sss/shared';
+import { stickerArt } from './stickers';
 import { api, call, ApiError, productPhoto, keys, POLL_MS, queryClient } from '../../services/api';
 import { useSession } from '../../stores/session';
 import { Badge, Button, Card, CardTitle, DayCountdown, ErrorState, InlineError, Loading, Modal, Page } from '../../components/app/ui';
@@ -18,9 +19,9 @@ import { Confetti, toast } from '../../components/app/motion';
 function IncomingCard({ eventId }: { eventId: string }) {
   const incoming = useQuery({ queryKey: keys.incoming(eventId), queryFn: () => call(api.incoming(eventId)), refetchInterval: POLL_MS });
   const thread = useQuery({ queryKey: keys.messages(eventId, 'to-my-santa'), queryFn: () => call(api.messages(eventId, 'to-my-santa')), enabled: incoming.data?.status === 'DELIVERED' });
-  const thanked = thread.data?.messages.some((m) => m.fromRole === 'RECEIVER' && m.quickId === THANK_YOU_QUICK_ID);
+  const thanked = thread.data?.messages.some((m) => m.fromRole === 'RECEIVER' && m.stickerId === THANK_YOU_STICKER_ID);
   const thank = useMutation({
-    mutationFn: () => call(api.postMessage(eventId, 'to-my-santa', { quickId: THANK_YOU_QUICK_ID })),
+    mutationFn: () => call(api.postMessage(eventId, 'to-my-santa', { stickerId: THANK_YOU_STICKER_ID })),
     onSuccess: () => {
       setBurst((b) => b + 1);
       toast('Your Santa got your thank-you');
@@ -56,12 +57,12 @@ function IncomingCard({ eventId }: { eventId: string }) {
         )}
         {thanked ? (
           <p className={s.thanked}>
-            <span aria-hidden>🎁</span> You thanked your Santa.
+            <span aria-hidden>{stickerArt(THANK_YOU_STICKER_ID)}</span> You thanked your Santa.
           </p>
         ) : (
           <>
             <InlineError error={thank.error} />
-            <Button variant="gold" icon={<span aria-hidden>🎁</span>} onClick={() => thank.mutate()} loading={thank.isPending} disabled={thank.isPending}>
+            <Button variant="gold" icon={<span aria-hidden>{stickerArt(THANK_YOU_STICKER_ID)}</span>} onClick={() => thank.mutate()} loading={thank.isPending} disabled={thank.isPending}>
               {thank.isPending ? 'Sending…' : 'Send “Thank you, Santa!”'}
             </Button>
           </>

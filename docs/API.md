@@ -286,38 +286,38 @@ Response `200 OK`:
   ],
   "quickChatGroups": [
     {
-      "id": "like",
-      "label": "I like",
-      "emoji": "💛",
+      "id": "ask",
+      "label": "Ask me",
+      "emoji": "❓",
       "chats": [
         {
-          "id": "like:i-love-books",
-          "label": "I love books"
+          "id": "ask:what-is-your-favourite-colour",
+          "label": "What is your favourite colour?"
         },
         {
-          "id": "like:i-love-gadgets",
-          "label": "I love gadgets"
+          "id": "ask:which-snack-do-you-love-most",
+          "label": "Which snack do you love most?"
         },
-        "... 6 more"
+        "... 4 more"
       ]
     },
     {
-      "id": "avoid",
-      "label": "Please no",
-      "emoji": "🚫",
+      "id": "hint",
+      "label": "Hints",
+      "emoji": "🔎",
       "chats": [
         {
-          "id": "avoid:no-clothes-please",
-          "label": "No clothes please"
+          "id": "hint:it-fits-in-a-bag",
+          "label": "It fits in a bag"
         },
         {
-          "id": "avoid:no-food-please",
-          "label": "No food please"
+          "id": "hint:you-will-use-it-every-week",
+          "label": "You will use it every week"
         },
-        "... 3 more"
+        "... 4 more"
       ]
     },
-    "... 3 more"
+    "... 2 more"
   ],
   "emojis": [
     {
@@ -829,7 +829,7 @@ Response `200 OK`:
 
 **Who:** member
 
-Replaces my wishlist: up to 10 different products from the catalog.
+Replaces my wishlist: up to 3 different products from the catalog.
 
 - Send `{ "productIds": [] }` to clear it.
 
@@ -922,7 +922,7 @@ Response `200 OK`:
 **Afterwards, the organizer sees who left (by real name)** (as Riya (the organizer))
 
 ```http
-GET /events/be7f2d1b-d4b8-41b2-86de-9cb1769a3620/organizer/members HTTP/1.1
+GET /events/65dd1763-0649-4d38-a1b4-62f8970ea32b/organizer/members HTTP/1.1
 Authorization: Bearer <token>
 ```
 
@@ -932,13 +932,13 @@ Response `200 OK`:
 {
   "members": [
     {
-      "memberId": "701fd7b2-1ef3-43c1-87bb-0e3e07559ba9",
+      "memberId": "d68a4fb7-ade6-488b-b06d-04e32042fe45",
       "realName": "Arjun Nair",
       "profileDone": true,
       "status": "LEFT"
     },
     {
-      "memberId": "4c1f806f-ad9d-4857-a7e3-5f6bf7f943ce",
+      "memberId": "7e641db5-ae56-4688-b74e-82c5ac308759",
       "realName": "Kabir Mehta",
       "profileDone": true,
       "status": "ACTIVE"
@@ -1700,6 +1700,8 @@ Places the order for my receiver. The platform ships it to their hidden address,
 
 - The backend refuses disliked or not-liked categories (`PRODUCT_NOT_ALLOWED`), anything over the budget (`OVER_BUDGET`) and a second order (`ALREADY_ORDERED`), whatever the UI shows.
 - The receiver is not told anything at this point (see `GET /events/:id/me/incoming`).
+- Body is `{ productId }` for a catalogue gift, or `{ custom: { amazonUrl, title, priceInr, category } }` for a gift that is not in the catalogue (an Amazon share link plus the name, price and closest category). Custom gifts obey the same budget and avoid-category rules.
+- After ordering, the receiver gets an occasional playful, anonymous teaser email at random times until the gift is delivered.
 
 **A product the receiver dislikes** (as Riya (the organizer))
 
@@ -2076,7 +2078,7 @@ Response `409 Conflict`:
 **A member leaves after the draw (nothing had shipped, so the loop is repaired)** (as Arjun)
 
 ```http
-POST /events/be7f2d1b-d4b8-41b2-86de-9cb1769a3620/me/leave HTTP/1.1
+POST /events/65dd1763-0649-4d38-a1b4-62f8970ea32b/me/leave HTTP/1.1
 Authorization: Bearer <token>
 ```
 
@@ -2111,7 +2113,20 @@ Response `200 OK`:
 
 ```json
 {
-  "messages": []
+  "messages": [
+    {
+      "msgId": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb",
+      "date": "2026-12-10",
+      "fromRole": "SANTA",
+      "quickId": "tease:guess-who-i-am"
+    },
+    {
+      "msgId": "353b2cd7-bc13-4ee5-a9bc-1fb04f37772a",
+      "date": "2026-12-10",
+      "fromRole": "SANTA",
+      "quickId": "ask:what-is-your-favourite-colour"
+    }
+  ]
 }
 ```
 
@@ -2126,7 +2141,21 @@ Response `200 OK`:
 
 ```json
 {
-  "messages": []
+  "messages": [
+    {
+      "msgId": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb",
+      "date": "2026-12-10",
+      "fromRole": "SANTA",
+      "quickId": "tease:guess-who-i-am"
+    },
+    {
+      "msgId": "23f7e8b9-0e77-4dcc-a54b-6d349c8b61ff",
+      "date": "2026-12-10",
+      "fromRole": "SANTA",
+      "text": "hello"
+    },
+    "... 3 more"
+  ]
 }
 ```
 
@@ -2143,7 +2172,7 @@ Response `200 OK`:
 {
   "messages": [
     {
-      "msgId": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb",
+      "msgId": "5b65221d-9db3-49ee-a14d-5b50ddfe5e27",
       "date": "2026-12-10",
       "fromRole": "Glittery Toy",
       "stickerId": "cheer-cant-wait"
@@ -2156,12 +2185,12 @@ Response `200 OK`:
 
 **Who:** member
 
-Sends one message. A Santa sends `{ stickerId }`, `{ emojiId }` or a reaction `{ emojiId, replyTo }`; a receiver sends a pre-made `{ quickId }` or a short custom `{ text }` (up to 100 characters, no links, emails or phone numbers). Ids come from `GET /constants`.
+Sends one message. A Santa sends a pre-made `{ quickId }` or a short custom `{ text }` (up to 100 characters, no links, emails or phone numbers); a receiver sends `{ stickerId }`, `{ emojiId }` or a reaction `{ emojiId, replyTo }`. Ids come from `GET /constants`.
 
-- A Santa (`to-my-receiver`) can only send stickers, emojis and reactions (`replyTo` must be one of the receiver's messages in that chat). A receiver (`to-my-santa`) sends quick chats and short text, never emojis or stickers. The event chat takes stickers and the "Can't wait!" cheer.
+- A Santa (`to-my-receiver`) sends quick chats and short text, never emojis or stickers. A receiver (`to-my-santa`) can only send stickers, emojis and reactions (`replyTo` must be one of the Santa's messages in that chat). The other person gets one inbox alert (`CHAT_MESSAGE`, at most one unread per 10 minutes) with no names in it. The event chat takes stickers and the "Can't wait!" cheer.
 - Anything else is `400 INVALID_MESSAGE`.
 
-**A Santa asks a question** (as Riya (the organizer))
+**A Santa sends a quick chat** (as Riya (the organizer))
 
 ```http
 POST /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/threads/to-my-receiver/messages HTTP/1.1
@@ -2169,22 +2198,22 @@ Authorization: Bearer <token>
 Content-Type: application/json
 
 {
-  "questionId": "q-colour"
+  "quickId": "ask:what-is-your-favourite-colour"
 }
 ```
 
-Response `400 Bad Request`:
+Response `201 Created`:
 
 ```json
 {
-  "error": {
-    "code": "INVALID_MESSAGE",
-    "message": "That message is not allowed."
-  }
+  "msgId": "353b2cd7-bc13-4ee5-a9bc-1fb04f37772a",
+  "date": "2026-12-10",
+  "fromRole": "SANTA",
+  "quickId": "ask:what-is-your-favourite-colour"
 }
 ```
 
-**The receiver answers** (as Meera)
+**The receiver reacts to it** (as Meera)
 
 ```http
 POST /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/threads/to-my-santa/messages HTTP/1.1
@@ -2192,19 +2221,20 @@ Authorization: Bearer <token>
 Content-Type: application/json
 
 {
-  "questionId": "q-colour",
-  "answerId": "q-colour:blue"
+  "emojiId": "heart",
+  "replyTo": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb"
 }
 ```
 
-Response `400 Bad Request`:
+Response `201 Created`:
 
 ```json
 {
-  "error": {
-    "code": "INVALID_MESSAGE",
-    "message": "That message is not allowed."
-  }
+  "msgId": "96082054-2ea8-4cbd-aaf5-208ae80304ac",
+  "date": "2026-12-10",
+  "fromRole": "RECEIVER",
+  "emojiId": "heart",
+  "replyTo": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb"
 }
 ```
 
@@ -2220,14 +2250,14 @@ Content-Type: application/json
 }
 ```
 
-Response `400 Bad Request`:
+Response `201 Created`:
 
 ```json
 {
-  "error": {
-    "code": "INVALID_MESSAGE",
-    "message": "That message is not allowed."
-  }
+  "msgId": "38992da3-56bb-46f5-ba51-e95522ff8a90",
+  "date": "2026-12-10",
+  "fromRole": "RECEIVER",
+  "stickerId": "thank-you-santa"
 }
 ```
 
@@ -2247,7 +2277,7 @@ Response `201 Created`:
 
 ```json
 {
-  "msgId": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb",
+  "msgId": "5b65221d-9db3-49ee-a14d-5b50ddfe5e27",
   "date": "2026-12-10",
   "fromRole": "Glittery Toy",
   "stickerId": "cheer-cant-wait"
@@ -2266,14 +2296,14 @@ Content-Type: application/json
 }
 ```
 
-Response `400 Bad Request`:
+Response `201 Created`:
 
 ```json
 {
-  "error": {
-    "code": "INVALID_MESSAGE",
-    "message": "That message is not allowed."
-  }
+  "msgId": "23f7e8b9-0e77-4dcc-a54b-6d349c8b61ff",
+  "date": "2026-12-10",
+  "fromRole": "SANTA",
+  "text": "hello"
 }
 ```
 
@@ -2300,6 +2330,14 @@ Response `200 OK`:
 {
   "notifications": [
     {
+      "notifId": "fdaea700-cba3-4193-87cc-406c679436a5",
+      "eventId": "232a5908-ff9b-4b30-aa68-3d1477607b4f",
+      "date": "2026-12-10",
+      "type": "GIFT_ON_ITS_WAY",
+      "text": "Your Secret Santa has sent something wonderful, and it is on its way to you.",
+      "read": false
+    },
+    {
       "notifId": "d1cc50a6-6d46-45cc-963c-80a769f7ce76",
       "eventId": "232a5908-ff9b-4b30-aa68-3d1477607b4f",
       "date": "2026-12-10",
@@ -2307,22 +2345,7 @@ Response `200 OK`:
       "text": "Ho ho ho! Your match is ready. Time to find out who you are gifting.",
       "read": false
     },
-    {
-      "notifId": "353b2cd7-bc13-4ee5-a9bc-1fb04f37772a",
-      "eventId": "232a5908-ff9b-4b30-aa68-3d1477607b4f",
-      "date": "2026-12-10",
-      "type": "GIFT_ON_ITS_WAY",
-      "text": "The elves have been busy. A present is on its way to you right now!",
-      "read": false
-    },
-    {
-      "notifId": "2c68f4ec-00e9-4c27-b1ca-01c4af6026d2",
-      "eventId": "232a5908-ff9b-4b30-aa68-3d1477607b4f",
-      "date": "2026-12-10",
-      "type": "MATCH_READY",
-      "text": "The draw is done! Your Secret Santa match is ready. Open the app to meet them.",
-      "read": false
-    }
+    "... 2 more"
   ]
 }
 ```

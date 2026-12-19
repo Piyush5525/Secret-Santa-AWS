@@ -417,7 +417,7 @@ async function run(stack: Awaited<ReturnType<typeof startStack>>) {
   console.log('7. Chats (quick chats, emojis and stickers)');
   for (const f of friends)
     expectStatus(
-      await f.api.postMessage(eventId, 'to-my-receiver', { emojiId: 'heart' }),
+      await f.api.postMessage(eventId, 'to-my-receiver', { quickId: 'tease:guess-who-i-am' }),
       201,
       `${f.def.first} asks`,
     );
@@ -428,17 +428,17 @@ async function run(stack: Awaited<ReturnType<typeof startStack>>) {
       `${f.def.first} received one message from "SANTA"`,
     );
     expectStatus(
-      await f.api.postMessage(eventId, 'to-my-santa', { quickId: 'like:i-love-books' }),
+      await f.api.postMessage(eventId, 'to-my-santa', { emojiId: 'heart' }),
       201,
       `${f.def.first} answers`,
     );
   }
   const freeText = await first.api.postMessage(eventId, 'to-my-receiver', {
-    text: 'hello',
+    stickerId: 'heart',
   } as never);
   check(
     freeText.status === 400 && errCode(freeText) === 'INVALID_MESSAGE',
-    'free text is rejected (INVALID_MESSAGE)',
+    'a Santa sending a sticker is rejected (INVALID_MESSAGE)',
   );
   expectStatus(
     await friends[3]!.api.postMessage(eventId, 'event', { stickerId: 'cheer-cant-wait' }),

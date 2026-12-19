@@ -41,10 +41,10 @@ export function ProductCard({ product, selected, onSelect, disabled, footer, not
 }
 
 /** Category filter pills for product grids. */
-export function CategoryTabs({ categories, value, onChange }: { categories: string[]; value: string; onChange: (c: string) => void }) {
+export function CategoryTabs({ categories, value, onChange, all = true }: { categories: string[]; value: string; onChange: (c: string) => void; all?: boolean }) {
   return (
     <div className={s.catTabs} role="tablist" aria-label="Categories">
-      {['All', ...categories].map((c) => (
+      {(all ? ['All', ...categories] : categories).map((c) => (
         <button key={c} type="button" role="tab" aria-selected={value === c} className={`${s.catTab} ${value === c ? s.catTabOn : ''}`} onClick={() => onChange(c)}>
           {c}
         </button>

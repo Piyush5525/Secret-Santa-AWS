@@ -175,6 +175,13 @@ export interface Repository {
     review: { rating: number; text?: string; at: string },
     notifications: NotificationRecord[],
   ): Promise<void>;
+  /** A gift typed in by a Santa (not in the catalogue): stored so lookups work, never listed. */
+  putCustomProduct(product: Product): Promise<void>;
+  /** Schedules the next playful teaser mail for an order and counts the one just sent. */
+  setOrderTease(orderId: string, nextTeaseAt: string, sentOne: boolean): Promise<void>;
+  /** The login email of a user, kept server-side only so teaser mails can be sent. */
+  setUserEmail(userId: string, email: string): Promise<void>;
+  getUserEmail(userId: string): Promise<string | null>;
   /** Sets (or, with null, removes) the Santa's Amazon link on an order that is not cancelled. */
   setOrderLink(orderId: string, amazonUrl: string | null): Promise<void>;
 

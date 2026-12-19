@@ -144,7 +144,7 @@ const ENDPOINTS: EndpointDoc[] = [
     key: 'PUT /events/:id/me/wishlist',
     section: 'Profile and wishlist',
     who: 'member',
-    summary: 'Replaces my wishlist: up to 10 different products from the catalog.',
+    summary: 'Replaces my wishlist: up to 3 different products from the catalog.',
     notes: ['Send `{ "productIds": [] }` to clear it.'],
   },
   {
@@ -261,6 +261,8 @@ const ENDPOINTS: EndpointDoc[] = [
     notes: [
       'The backend refuses disliked or not-liked categories (`PRODUCT_NOT_ALLOWED`), anything over the budget (`OVER_BUDGET`) and a second order (`ALREADY_ORDERED`), whatever the UI shows.',
       'The receiver is not told anything at this point (see `GET /events/:id/me/incoming`).',
+      'Body is `{ productId }` for a catalogue gift, or `{ custom: { amazonUrl, title, priceInr, category } }` for a gift that is not in the catalogue (an Amazon share link plus the name, price and closest category). Custom gifts obey the same budget and avoid-category rules.',
+      'After ordering, the receiver gets an occasional playful, anonymous teaser email at random times until the gift is delivered.',
     ],
   },
   {
@@ -344,9 +346,9 @@ const ENDPOINTS: EndpointDoc[] = [
     section: 'Chat',
     who: 'member',
     summary:
-      'Sends one message. A Santa sends `{ stickerId }`, `{ emojiId }` or a reaction `{ emojiId, replyTo }`; a receiver sends a pre-made `{ quickId }` or a short custom `{ text }` (up to 100 characters, no links, emails or phone numbers). Ids come from `GET /constants`.',
+      'Sends one message. A Santa sends a pre-made `{ quickId }` or a short custom `{ text }` (up to 100 characters, no links, emails or phone numbers); a receiver sends `{ stickerId }`, `{ emojiId }` or a reaction `{ emojiId, replyTo }`. Ids come from `GET /constants`.',
     notes: [
-      'A Santa (`to-my-receiver`) can only send stickers, emojis and reactions (`replyTo` must be one of the receiver\'s messages in that chat). A receiver (`to-my-santa`) sends quick chats and short text, never emojis or stickers. The event chat takes stickers and the "Can\'t wait!" cheer.',
+      'A Santa (`to-my-receiver`) sends quick chats and short text, never emojis or stickers. A receiver (`to-my-santa`) can only send stickers, emojis and reactions (`replyTo` must be one of the Santa\'s messages in that chat). The other person gets one inbox alert (`CHAT_MESSAGE`, at most one unread per 10 minutes) with no names in it. The event chat takes stickers and the "Can\'t wait!" cheer.',
       'Anything else is `400 INVALID_MESSAGE`.',
     ],
   },
@@ -938,13 +940,15 @@ async function playStory(): Promise<Map<string, Example[]>> {
 
     /* ---- chat ---- */
     const base = `/events/${eventId}/threads`;
+    const sent = await quiet(riya, 'POST', `${base}/to-my-receiver/messages`, { quickId: 'tease:guess-who-i-am' });
+    const firstSantaMsg = (sent as { body?: { msgId?: string } }).body?.msgId ?? 'unknown';
     await show(
       'POST /events/:id/threads/:thread/messages',
-      'A Santa asks a question',
+      'A Santa sends a quick chat',
       riya,
       'POST',
       `${base}/to-my-receiver/messages`,
-      { questionId: 'q-colour' },
+      { quickId: 'ask:what-is-your-favourite-colour' },
     );
     await show(
       'GET /events/:id/threads/:thread/messages',
@@ -955,11 +959,11 @@ async function playStory(): Promise<Map<string, Example[]>> {
     );
     await show(
       'POST /events/:id/threads/:thread/messages',
-      'The receiver answers',
+      'The receiver reacts to it',
       riyasReceiver,
       'POST',
       `${base}/to-my-santa/messages`,
-      { questionId: 'q-colour', answerId: 'q-colour:blue' },
+      { emojiId: 'heart', replyTo: firstSantaMsg },
     );
     await show(
       'POST /events/:id/threads/:thread/messages',

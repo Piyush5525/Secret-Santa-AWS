@@ -36,7 +36,7 @@ describe("member-facing responses never contain another member's memberId or use
         'POST to-my-receiver',
         await api.call('POST', `/events/${ev.eventId}/threads/to-my-receiver/messages`, {
           token: u.token,
-          body: { emojiId: 'heart' },
+          body: { quickId: QUICK_CHATS[0]!.id },
         }),
       );
       record(
@@ -54,7 +54,7 @@ describe("member-facing responses never contain another member's memberId or use
         'POST to-my-santa',
         await api.call('POST', `/events/${ev.eventId}/threads/to-my-santa/messages`, {
           token: u.token,
-          body: { quickId: QUICK_CHATS[0]!.id },
+          body: { emojiId: 'heart' },
         }),
       );
     }

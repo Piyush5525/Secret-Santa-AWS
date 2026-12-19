@@ -1,7 +1,7 @@
 /**
  * Chat is built from fixed pieces, like Among Us quick-chat:
- *  - the receiver taps a quick chat (grouped lines such as "I love books") or types a short custom line;
- *  - the Santa can only send a sticker, an emoji, or react to one of the receiver's messages.
+ *  - the Santa taps a quick chat (grouped lines such as "Guess who I am") or types a short custom line;
+ *  - the receiver can only send a sticker, an emoji, or react to one of the Santa's messages.
  * A message can only reference ids from this file (or, for custom text, pass validateCustomText),
  * so nobody can give themselves away.
  */
@@ -34,48 +34,34 @@ function group(id: string, label: string, emoji: string, lines: string[]): Quick
 }
 
 export const QUICK_CHAT_GROUPS: QuickChatGroup[] = [
-  group('like', 'I like', '💛', [
-    'I love books',
-    'I love gadgets',
-    'I love chocolates and snacks',
-    'I love skincare',
-    'I love plants',
-    'I love music',
-    'I love games',
-    'I love stationery',
-  ]),
-  group('avoid', 'Please no', '🚫', [
-    'No clothes please',
-    'No food please',
-    'Nothing too big',
-    'Nothing scented',
-    'No home decor',
-  ]),
-  group('style', 'My style', '🎨', [
-    'Red is my colour',
-    'Blue is my colour',
-    'Green is my colour',
-    'Pink is my colour',
-    'Black is my colour',
-    'Something practical',
-    'Something fun',
-    'Something handmade',
-    'Something for my desk',
-    'Surprise me!',
+  group('ask', 'Ask me', '❓', [
+    'What is your favourite colour?',
+    'Which snack do you love most?',
+    'What hobby are you into?',
+    'Useful or fun: which do you prefer?',
+    'Anything you really want right now?',
+    'What helps you relax?',
   ]),
   group('hint', 'Hints', '🔎', [
-    'I use it every day',
-    'It makes me smile',
-    'Think smaller',
-    'Think bigger',
-    'Warmer!',
-    'Colder!',
+    'It fits in a bag',
+    'You will use it every week',
+    'It will make you smile',
+    'Think cosy',
+    'Think techy',
+    'Think sweet',
   ]),
-  group('thanks', 'Thanks', '🎁', [
-    'Thank you, Santa!',
-    'You are the best!',
-    'I cannot wait!',
-    'Is it here yet?',
+  group('tease', 'Tease', '😏', [
+    'Guess who I am',
+    'I know your secrets',
+    'I am watching the postman',
+    'You are not ready for this',
+    'Ho ho ho, be nice!',
+  ]),
+  group('cheer', 'Cheer', '🎄', [
+    'Hope your day is great!',
+    'Keep an eye out for a parcel',
+    'Almost there!',
+    'Merry Christmas!',
   ]),
 ];
 
@@ -89,7 +75,7 @@ export function isQuickChatId(id: string): boolean {
   return findQuickChat(id) !== undefined;
 }
 
-/** Emojis the Santa can send, or use to react to one of the receiver's messages. */
+/** Emojis the receiver can send, or use to react to one of the Santa's messages. */
 export interface ChatEmoji {
   id: string;
   emoji: string;
@@ -115,7 +101,7 @@ export function isEmojiId(id: string): boolean {
   return CHAT_EMOJIS.some((e) => e.id === id);
 }
 
-/** A receiver's own short line. Plain words only: no links, addresses or phone numbers. */
+/** A Santa's own short line. Plain words only: no links, addresses or phone numbers. */
 export const CUSTOM_TEXT_MAX = 100;
 
 export function validateCustomText(value: unknown): string | null {

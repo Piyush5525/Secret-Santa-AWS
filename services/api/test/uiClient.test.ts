@@ -105,13 +105,13 @@ describe('apps/test-ui/src/api.ts against the real server', () => {
     expect((await a.api.incoming(eventId)).body).toEqual({ status: 'NONE' });
 
     // chat, with only fixed ids
-    const question = await a.api.postMessage(eventId, 'to-my-receiver', { emojiId: 'heart' });
+    const question = await a.api.postMessage(eventId, 'to-my-receiver', { quickId: 'ask:what-is-your-favourite-colour' });
     expect(question.body).toMatchObject({ fromRole: 'SANTA' });
     expect((await a.api.messages(eventId, 'to-my-receiver')).body.messages).toHaveLength(1);
     expect((await a.api.postMessage(eventId, 'event', { stickerId: 'cheer-cant-wait' })).ok).toBe(
       true,
     );
-    const bad = await a.api.postMessage(eventId, 'to-my-receiver', { text: 'free text' } as never);
+    const bad = await a.api.postMessage(eventId, 'to-my-receiver', { stickerId: 'heart' } as never);
     expect(bad.status).toBe(400);
     expect(bad.body).toMatchObject({ error: { code: 'INVALID_MESSAGE' } });
 

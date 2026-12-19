@@ -86,6 +86,16 @@ export const TEMPLATES: Record<Exclude<MessageKind, 'COUNTDOWN'>, string[]> & {
     'Mission accomplished, Santa! Your gift was unboxed and got a reaction.',
     'Psst, Santa! Someone loved unwrapping your surprise. Check their reaction in the app.',
   ],
+  CHAT_FROM_SANTA: [
+    'Your Secret Santa just sent you a message. Peek in Chats!',
+    'Ding! A message from your mystery Santa is waiting in Chats.',
+    'Psst… your Santa dropped you a line. Go see it!',
+  ],
+  CHAT_FROM_RECEIVER: [
+    'Your receiver just replied! Open Chats to see it.',
+    'Ding! Your receiver sent you something in Chats.',
+    'Psst… your receiver reacted. Take a look!',
+  ],
   GIFT_REVIEW: [
     'Your receiver left a review of your gift! Open the app to read it.',
     'Ho ho ho! Your gift got a star rating. Peek at your match to see it.',

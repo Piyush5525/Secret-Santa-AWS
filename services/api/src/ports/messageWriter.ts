@@ -16,7 +16,10 @@ export type MessageKind =
   // Sent to a Santa when their receiver reacts to the unboxed gift:
   | 'GIFT_REACTION'
   // Sent to a Santa when their receiver reviews the gift:
-  | 'GIFT_REVIEW';
+  | 'GIFT_REVIEW'
+  // Sent when the other person in your private chat sends something:
+  | 'CHAT_FROM_SANTA'
+  | 'CHAT_FROM_RECEIVER';
 
 export interface MessageContext {
   /** Days until gift day, for COUNTDOWN. */

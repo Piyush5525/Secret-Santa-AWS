@@ -33,6 +33,7 @@ export const keys = {
     PK: `EVENT#${eventId}`,
     SK: `GETS#${receiverId}`,
   }),
+  userEmail: (userId: string): Key => ({ PK: `USEREMAIL#${userId}`, SK: 'META' }),
   product: (productId: string): Key => ({ PK: `PRODUCT#${productId}`, SK: 'META' }),
   order: (orderId: string): Key => ({ PK: `ORDER#${orderId}`, SK: 'META' }),
   orderFrom: (eventId: string, giverId: string): Key => ({

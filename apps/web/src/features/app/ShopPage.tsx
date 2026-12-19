@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, Gift, Link2, Send, ShoppingBag } from 'lucide-react';
+import { ArrowUpDown, Gift, Send, ShoppingBag } from 'lucide-react';
 import { api, call, ApiError, productPhoto, keys, queryClient, useConstants } from '../../services/api';
 import { Button, Card, Empty, ErrorState, InlineError, Loading, Modal, Page } from '../../components/app/ui';
 import { inr } from '../../utils/dates';
 import { useEventCtx } from './EventLayout';
 import { CategoryTabs, ProductCard } from './ProductCard';
+import { CustomGift } from './CustomGift';
 import s from './screens.module.css';
 
 /** Screen 8: the gift shop (only products in budget), confirm, send. */
@@ -21,7 +22,6 @@ export default function ShopPage() {
   const [cat, setCat] = useState('All');
   const [desc, setDesc] = useState(false);
   const [pick, setPick] = useState<string | null>(null);
-  const [link, setLink] = useState('');
 
   const products = useMemo(() => shop.data?.products ?? [], [shop.data]);
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function ShopPage() {
   }, [params, products]);
 
   const order = useMutation({
-    mutationFn: (productId: string) => call(api.placeOrder(id, productId, link.trim() || undefined)),
+    mutationFn: (productId: string) => call(api.placeOrder(id, productId)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: keys.match(id) });
       navigate(`/app/e/${id}/delivery`);
@@ -66,6 +66,8 @@ export default function ShopPage() {
           <ArrowUpDown size={14} /> Price {desc ? 'high to low' : 'low to high'}
         </button>
       </div>
+
+      <CustomGift eventId={id} receiverName={m.receiver.nickname} budget={m.budgetInr} dislikes={m.receiver.dislikes} categories={constants.data?.categories ?? []} giftDay={event.giftDay} />
 
       {shown.length === 0 ? (
         <Card>
@@ -130,11 +132,6 @@ export default function ShopPage() {
             </div>
           </div>
         )}
-        <label className={s.linkLabel}>
-          <span><Link2 size={13} /> Amazon link (optional)</span>
-          <input className={s.linkInput} type="url" inputMode="url" placeholder="https://www.amazon.in/dp/…" value={link} onChange={(e) => setLink(e.target.value)} />
-          <small className={s.fine}>Paste the product page so you can find it again. You can change it later.</small>
-        </label>
         <p>You can only send one gift, and it can’t be changed afterwards. We ship it to their address; you never see it.</p>
         <InlineError error={order.error} />
       </Modal>

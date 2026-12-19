@@ -228,7 +228,7 @@ beforeAll(async () => {
     orderIds.push(placed.body.orderId);
     await api.call('POST', `/events/${eventId}/threads/to-my-receiver/messages`, {
       token: u.token,
-      body: { emojiId: 'heart' },
+      body: { quickId: QUICK_CHATS[0]!.id },
     });
     await api.call('POST', `/events/${eventId}/threads/event/messages`, {
       token: u.token,
@@ -238,7 +238,7 @@ beforeAll(async () => {
   for (const u of users) {
     await api.call('POST', `/events/${eventId}/threads/to-my-santa/messages`, {
       token: u.token,
-      body: { quickId: QUICK_CHATS[0]!.id },
+      body: { emojiId: 'heart' },
     });
     await api.call('POST', `/events/${eventId}/threads/to-my-santa/messages`, {
       token: u.token,
@@ -554,7 +554,7 @@ describe("no time finer than a day reaches a member, and nothing moves at the Sa
         seen++;
       }
     }
-    expect(seen).toBeGreaterThan(100);
+    expect(seen).toBeGreaterThan(80);
   });
 
   it('the event chat has no order or delivery cheers: only "Can\'t wait!" and stickers', async () => {

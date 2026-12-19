@@ -640,6 +640,31 @@ export class DynamoRepository implements Repository {
     ]);
   }
 
+  async putCustomProduct(product: Product): Promise<void> {
+    // No GSI1 keys: it must not show up in anybody's catalogue.
+    await this.doc.send(new PutCommand({ TableName: this.table, Item: { ...keys.product(product.productId), ...product } }));
+  }
+
+  async setOrderTease(orderId: string, nextTeaseAt: string, sentOne: boolean): Promise<void> {
+    await this.doc.send(
+      new UpdateCommand({
+        TableName: this.table,
+        Key: keys.order(orderId),
+        UpdateExpression: 'SET nextTeaseAt = :t, teaseCount = if_not_exists(teaseCount, :zero) + :inc',
+        ExpressionAttributeValues: { ':t': nextTeaseAt, ':zero': 0, ':inc': sentOne ? 1 : 0 },
+      }),
+    );
+  }
+
+  async setUserEmail(userId: string, email: string): Promise<void> {
+    await this.doc.send(new PutCommand({ TableName: this.table, Item: { ...keys.userEmail(userId), email } }));
+  }
+
+  async getUserEmail(userId: string): Promise<string | null> {
+    const item = await this.getItem(keys.userEmail(userId));
+    return typeof item?.email === 'string' ? item.email : null;
+  }
+
   async setOrderLink(orderId: string, amazonUrl: string | null): Promise<void> {
     try {
       await this.doc.send(

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ChevronRight, Lock, MessageSquareText, SendHorizonal, Smile } from 'lucide-react';
+import { Lock, MessageSquareText, SendHorizonal, Smile } from 'lucide-react';
 import type { MessageDto } from '@sss/shared';
 import { api, call, ApiError, keys, POLL_MS, queryClient, useConstants, type Constants } from '../../services/api';
 import type { ChatMessageInput, ThreadName } from '../../services/apiClient';
@@ -13,15 +13,19 @@ import { scrollToTarget } from '../../utils/smoothScroll';
 import { toast } from '../../components/app/motion';
 import s from './Chat.module.css';
 
-const THREADS: { id: ThreadName; label: string; emoji: string; blurb: string; idle: string }[] = [
-  { id: 'to-my-receiver', label: 'My receiver', emoji: '🎁', blurb: 'They don’t know it’s you', idle: 'Send an emoji or sticker to say hi' },
-  { id: 'to-my-santa', label: 'My Santa', emoji: '🎅', blurb: 'Your mystery Santa', idle: 'Tell your Santa what you like' },
+/**
+ * Three chats on one screen, switched with tabs (no list, no back button):
+ *  - Everyone: the whole group, stickers only, shown by nickname.
+ *  - My receiver: I am their Santa. I send pre-made quick chats or a short note of my own.
+ *  - My Santa: I am the receiver. I send emojis and stickers, and react to my Santa's messages.
+ */
+const THREADS: { id: ThreadName; label: string; emoji: string; empty: { art: string; title: string; text: string } }[] = [
+  { id: 'event', label: 'Everyone', emoji: '🎄', empty: { art: '🎉', title: 'Start the cheer!', text: 'Send the group a sticker.' } },
+  { id: 'to-my-receiver', label: 'My receiver', emoji: '🎁', empty: { art: '💌', title: 'Say hello, secretly', text: 'Pick a quick chat or write a short note. They’ll never know it’s you.' } },
+  { id: 'to-my-santa', label: 'My Santa', emoji: '🎅', empty: { art: '🤫', title: 'Your Santa is plotting…', text: 'When they write, you can react with an emoji or send a sticker.' } },
 ];
 
-/** Which side of the chat I am on: the Santa (emojis, stickers, reactions) or the receiver (quick chats, short text). */
-const roleIn = (thread: ThreadName) => (thread === 'to-my-receiver' ? 'SANTA' : 'RECEIVER');
-
-/** The last message this device has seen in each chat, for the "new" dot in the list. */
+/** The last message this device has seen in each chat, for the "new" dot on the tabs. */
 const seenKey = (eventId: string, thread: ThreadName) => `sss-chat-seen:${eventId}:${thread}`;
 const readSeen = (eventId: string, thread: ThreadName) => {
   try {
@@ -36,11 +40,6 @@ const markSeen = (eventId: string, thread: ThreadName, msgId: string) => {
   } catch {
     /* private mode: no dots, that's fine */
   }
-};
-
-const EMPTY: Record<string, { art: string; title: string; text: string }> = {
-  'to-my-receiver': { art: '💌', title: 'Say hello, secretly', text: 'You can send emojis and stickers. When they tell you what they like, react to it.' },
-  'to-my-santa': { art: '🤫', title: 'Your Santa is plotting…', text: 'Tap a quick chat below to share your tastes. It helps them pick the perfect gift.' },
 };
 
 function useLookups(c: Constants | undefined) {
@@ -89,11 +88,13 @@ function Bubble({ m, mine, who, look, reactions, onReact, reacting }: { m: Messa
   );
 }
 
-function Thread({ eventId, thread }: { eventId: string; thread: ThreadName }) {
+function Thread({ eventId, thread, myNickname }: { eventId: string; thread: ThreadName; myNickname: string }) {
+  const info = THREADS.find((t) => t.id === thread)!;
   const constants = useConstants();
   const look = useLookups(constants.data);
+  const isEvent = thread === 'event';
   const iAmSanta = thread === 'to-my-receiver';
-  const [tray, setTray] = useState<'emoji' | 'sticker' | 'quick' | null>(iAmSanta ? null : 'quick');
+  const [tray, setTray] = useState<'emoji' | 'sticker' | 'quick' | null>(iAmSanta ? 'quick' : isEvent ? 'sticker' : null);
   const [group, setGroup] = useState<string>('');
   const [reactTo, setReactTo] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -105,7 +106,7 @@ function Thread({ eventId, thread }: { eventId: string; thread: ThreadName }) {
       queryClient.setQueryData(keys.messages(eventId, thread), (old: { messages: MessageDto[] } | undefined) => ({ messages: [...(old?.messages ?? []), msg] }));
       queryClient.invalidateQueries({ queryKey: keys.messages(eventId, thread) });
       setReactTo(null);
-      if (iAmSanta) setTray(null);
+      if (!iAmSanta && !isEvent) setTray(null);
     },
     onError: (e) => toast(e instanceof Error ? e.message : 'Could not send', 'error'),
   });
@@ -125,7 +126,7 @@ function Thread({ eventId, thread }: { eventId: string; thread: ThreadName }) {
     if (end.current) scrollToTarget(document.documentElement.scrollHeight);
   }, [list.length]);
 
-  const myRole = roleIn(thread);
+  const myRole = isEvent ? myNickname : iAmSanta ? 'SANTA' : 'RECEIVER';
   const lastId = all[all.length - 1]?.msgId;
   useEffect(() => {
     if (lastId) markSeen(eventId, thread, lastId);
@@ -134,13 +135,14 @@ function Thread({ eventId, thread }: { eventId: string; thread: ThreadName }) {
 
   if (msgs.isLoading || constants.isLoading) return <Loading rows={4} />;
   if (msgs.error) {
-    if (msgs.error instanceof ApiError && msgs.error.status === 404) {
-      return <Empty title="This chat has closed">The other person left the group. The circle was repaired, so check your match.</Empty>;
+    if (msgs.error instanceof ApiError && (msgs.error.status === 404 || msgs.error.status === 409)) {
+      return <Empty title={msgs.error.status === 409 ? 'Chats open after the draw' : 'This chat has closed'}>{msgs.error.status === 409 ? 'Once names are drawn you can chat with your Santa and your receiver.' : 'The other person left the group. The circle was repaired, so check your match.'}</Empty>;
     }
     return <ErrorState error={msgs.error} onRetry={() => msgs.refetch()} />;
   }
   const c = constants.data!;
   const activeGroup = c.quickChatGroups.find((g) => g.id === group) ?? c.quickChatGroups[0];
+  const stickers = isEvent ? [...c.eventCheers, ...c.stickers] : c.stickers;
   const submitText = () => {
     const t = text.trim();
     if (!t) return;
@@ -152,10 +154,10 @@ function Thread({ eventId, thread }: { eventId: string; thread: ThreadName }) {
       {list.length === 0 ? (
         <div className={s.empty}>
           <motion.div className={s.emptyArt} animate={{ y: [0, -8, 0], rotate: [0, -6, 6, 0] }} transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }} aria-hidden>
-            {EMPTY[thread]!.art}
+            {info.empty.art}
           </motion.div>
-          <strong className={s.emptyTitle}>{EMPTY[thread]!.title}</strong>
-          <p className={s.emptyText}>{EMPTY[thread]!.text}</p>
+          <strong className={s.emptyTitle}>{info.empty.title}</strong>
+          <p className={s.emptyText}>{info.empty.text}</p>
         </div>
       ) : (
         <ol className={s.msgs} aria-live="polite">
@@ -169,10 +171,10 @@ function Thread({ eventId, thread }: { eventId: string; thread: ThreadName }) {
               <Bubble
                 m={m}
                 mine={m.fromRole === myRole}
-                who={otherName}
+                who={isEvent ? m.fromRole : otherName}
                 look={look}
                 reactions={reactionsOf.get(m.msgId) ?? []}
-                onReact={iAmSanta && m.fromRole === 'RECEIVER' ? () => setReactTo((r) => (r === m.msgId ? null : m.msgId)) : undefined}
+                onReact={thread === 'to-my-santa' && m.fromRole === 'SANTA' ? () => setReactTo((r) => (r === m.msgId ? null : m.msgId)) : undefined}
                 reacting={reactTo === m.msgId}
               />
               {reactTo === m.msgId && (
@@ -223,7 +225,7 @@ function Thread({ eventId, thread }: { eventId: string; thread: ThreadName }) {
                 </div>
               ) : (
                 <div className={s.stickers} data-lenis-prevent>
-                  {c.stickers.map((st) => (
+                  {stickers.map((st) => (
                     <motion.button key={st.id} className={s.stickerBtn} whileTap={{ scale: 0.88 }} whileHover={{ y: -3 }} onClick={() => send.mutate({ stickerId: st.id })} disabled={send.isPending} aria-label={`Send ${st.label}`}>
                       <span aria-hidden>{stickerArt(st.id)}</span>
                       <small>{st.label}</small>
@@ -236,15 +238,6 @@ function Thread({ eventId, thread }: { eventId: string; thread: ThreadName }) {
         </AnimatePresence>
 
         {iAmSanta ? (
-          <div className={s.trayBtns}>
-            <button className={`${s.trayBtn} ${tray === 'emoji' ? s.trayOn : ''}`} onClick={() => setTray((t) => (t === 'emoji' ? null : 'emoji'))} aria-expanded={tray === 'emoji'}>
-              <span className={s.trayIcon}><Smile size={16} /></span> Emoji
-            </button>
-            <button className={`${s.trayBtn} ${tray === 'sticker' ? s.trayOn : ''}`} onClick={() => setTray((t) => (t === 'sticker' ? null : 'sticker'))} aria-expanded={tray === 'sticker'}>
-              <span className={s.trayIcon}>🎄</span> Sticker
-            </button>
-          </div>
-        ) : (
           <div className={s.textRow}>
             <button className={`${s.trayBtn} ${s.trayBtnSmall} ${tray === 'quick' ? s.trayOn : ''}`} onClick={() => setTray((t) => (t === 'quick' ? null : 'quick'))} aria-expanded={tray === 'quick'}>
               <MessageSquareText size={16} /> Quick chats
@@ -254,94 +247,57 @@ function Thread({ eventId, thread }: { eventId: string; thread: ThreadName }) {
               <SendHorizonal size={18} />
             </button>
           </div>
+        ) : (
+          <div className={s.trayBtns}>
+            {!isEvent && (
+              <button className={`${s.trayBtn} ${tray === 'emoji' ? s.trayOn : ''}`} onClick={() => setTray((t) => (t === 'emoji' ? null : 'emoji'))} aria-expanded={tray === 'emoji'}>
+                <span className={s.trayIcon}><Smile size={16} /></span> Emoji
+              </button>
+            )}
+            <button className={`${s.trayBtn} ${tray === 'sticker' ? s.trayOn : ''}`} onClick={() => setTray((t) => (t === 'sticker' ? null : 'sticker'))} aria-expanded={tray === 'sticker'}>
+              <span className={s.trayIcon}>🎄</span> Sticker
+            </button>
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-function previewText(m: MessageDto, look: Look) {
-  if (m.stickerId) return `${stickerArt(m.stickerId)} ${look.st.get(m.stickerId) ?? 'Sticker'}`;
-  if (m.emojiId) return m.replyTo ? `Reacted ${look.emoji.get(m.emojiId) ?? ''}` : (look.emoji.get(m.emojiId) ?? 'Emoji');
-  if (m.quickId) return look.quick.get(m.quickId) ?? 'Quick chat';
-  return m.text ?? '';
+/** A tab with a dot when the latest message in that chat hasn't been seen on this device. */
+function useHasNew(eventId: string, thread: ThreadName, active: boolean, myNickname: string) {
+  const msgs = useQuery({ queryKey: keys.messages(eventId, thread), queryFn: () => call(api.messages(eventId, thread)), refetchInterval: POLL_MS });
+  const last = msgs.data?.messages.at(-1);
+  const mineRole = thread === 'event' ? myNickname : thread === 'to-my-receiver' ? 'SANTA' : 'RECEIVER';
+  return !active && !!last && last.fromRole !== mineRole && readSeen(eventId, thread) !== last.msgId;
 }
 
-/** One row of the chat list: avatar, name, last message, day and a dot for anything new. */
-function ChatRow({ eventId, info, onOpen, index }: { eventId: string; info: (typeof THREADS)[number]; onOpen: () => void; index: number }) {
-  const constants = useConstants();
-  const look = useLookups(constants.data);
-  const msgs = useQuery({ queryKey: keys.messages(eventId, info.id), queryFn: () => call(api.messages(eventId, info.id)), refetchInterval: POLL_MS });
-  const list = msgs.data?.messages ?? [];
-  const last = list[list.length - 1];
-  const mine = last?.fromRole === roleIn(info.id);
-  const isNew = !!last && !mine && readSeen(eventId, info.id) !== last.msgId;
-
-  let line: string;
-  if (msgs.isLoading) line = '…';
-  else if (msgs.error) line = msgs.error instanceof ApiError && msgs.error.status === 404 ? 'This chat has closed' : 'Couldn’t load';
-  else if (last) line = `${mine ? 'You: ' : ''}${previewText(last, look)}`;
-  else line = info.idle;
-
+function Tab({ eventId, info, active, onPick, myNickname }: { eventId: string; info: (typeof THREADS)[number]; active: boolean; onPick: () => void; myNickname: string }) {
+  const isNew = useHasNew(eventId, info.id, active, myNickname);
   return (
-    <motion.li initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: index * 0.06 } }}>
-      <motion.button className={s.row} onClick={onOpen} whileTap={{ scale: 0.985 }}>
-        <span className={s.avatar} aria-hidden>
-          {info.emoji}
-        </span>
-        <span className={s.rowMain}>
-          <span className={s.rowTop}>
-            <strong className={s.rowName}>{info.label}</strong>
-            {last && <span className={`${s.rowDay} ${isNew ? s.rowDayNew : ''}`}>{relativeDay(last.date) === 'Today' || relativeDay(last.date) === 'Yesterday' ? relativeDay(last.date) : formatDay(last.date)}</span>}
-          </span>
-          <span className={s.rowBottom}>
-            <span className={`${s.rowLine} ${!last ? s.rowLineIdle : ''}`}>{line}</span>
-            {isNew && <span className={s.dot} />}
-          </span>
-          <span className={s.rowSub}>{info.blurb}</span>
-        </span>
-        <ChevronRight size={18} className={s.rowArrow} aria-hidden />
-      </motion.button>
-    </motion.li>
+    <button role="tab" aria-selected={active} className={`${s.chatTab} ${active ? s.chatTabOn : ''}`} onClick={onPick}>
+      <span aria-hidden>{info.emoji}</span> {info.label}
+      {isNew && <span className={s.tabDot} aria-label="new message" />}
+    </button>
   );
 }
 
-/** Screen 10: two chats. The Santa sends emojis, stickers and reactions; the receiver sends quick chats and short notes. */
+/** Screen 10: the chats. Santas send quick chats; receivers send emojis, stickers and reactions. */
 export default function ChatPage() {
-  const { event } = useEventCtx();
-  const [thread, setThread] = useState<ThreadName | null>(null);
-  const info = THREADS.find((t) => t.id === thread);
-
-  if (!info) {
-    return (
-      <Page eyebrow="Chats" title="Your chats">
-        <ul className={s.list}>
-          {THREADS.map((t, i) => (
-            <ChatRow key={t.id} index={i} eventId={event.eventId} info={t} onOpen={() => setThread(t.id)} />
-          ))}
-        </ul>
-        <p className={s.privacy}>
-          <Lock size={13} /> Santas send emojis, stickers and reactions. Receivers send quick chats and short notes. Nobody gives themselves away.
-        </p>
-      </Page>
-    );
-  }
+  const { event, me } = useEventCtx();
+  const [thread, setThread] = useState<ThreadName>('to-my-santa');
 
   return (
-    <Page eyebrow="Chats">
-      <motion.div key={info.id} className={s.chatHead} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
-        <button className={s.back} onClick={() => setThread(null)} aria-label="Back to all chats">
-          <ArrowLeft size={20} />
-        </button>
-        <span className={`${s.avatar} ${s.avatarSm}`} aria-hidden>
-          {info.emoji}
-        </span>
-        <span className={s.chatHeadText}>
-          <strong>{info.label}</strong>
-          <small>{info.blurb}</small>
-        </span>
-      </motion.div>
-      <Thread key={info.id} eventId={event.eventId} thread={info.id} />
+    <Page eyebrow="Chats" title="Your chats">
+      <div className={s.chatTabs} role="tablist" aria-label="Chats">
+        {THREADS.map((t) => (
+          <Tab key={t.id} eventId={event.eventId} info={t} active={thread === t.id} onPick={() => setThread(t.id)} myNickname={me.nickname} />
+        ))}
+      </div>
+      <Thread key={thread} eventId={event.eventId} thread={thread} myNickname={me.nickname} />
+      <p className={s.privacy}>
+        <Lock size={13} /> Santas send quick chats and notes. Receivers send emojis, stickers and reactions. Nobody gives themselves away.
+      </p>
     </Page>
   );
 }

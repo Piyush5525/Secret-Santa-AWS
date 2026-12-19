@@ -1401,3 +1401,44 @@
   font-size: 0.85rem;
   margin-top: 0.4rem;
 }
+
+.saveBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.55rem 0.8rem;
+  border-radius: 999px;
+}
+.saveBar > :first-child:not(.saveHint) {
+  flex-basis: 100%;
+}
+.saveHint {
+  font-size: 0.82rem;
+  color: var(--c-text-muted-on-dark);
+  flex: 1;
+  padding-left: 0.4rem;
+}
+
+/* ---- custom gift form ---- */
+.customForm {
+  display: grid;
+  gap: 0.7rem;
+}
+.customForm label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+}
+.customRow {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 0.6rem;
+}
+.customPreview {
+  border-radius: 14px;
+}
+.fieldErr {
+  color: #ff9d8a;
+  font-size: 0.78rem;
+}

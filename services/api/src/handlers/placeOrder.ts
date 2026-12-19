@@ -1,10 +1,11 @@
 import { checkProductAllowed } from '@sss/core';
-import { AppError, normalizeAmazonUrl, validateProductId, type OrderRecord } from '@sss/shared';
+import { AppError, normalizeAmazonUrl, validateCustomGift, validateProductId, type OrderRecord, type Product } from '@sss/shared';
 import { created } from '../http';
 import { RepoConflict } from '../ports/repository';
 import { userRoute } from '../route';
 import { param, requireMember } from '../services/access';
 import { loadMyReceiver } from '../services/receiver';
+import { nextTeaseAt } from '../services/teasers';
 
 /**
  * POST /events/:id/me/order: the platform places the order for my receiver. The backend itself
@@ -13,9 +14,11 @@ import { loadMyReceiver } from '../services/receiver';
  */
 export const placeOrder = userRoute('placeOrder', async ({ ctx, user, params, body }) => {
   const { event, member } = await requireMember(ctx, user, param(params, 'id'));
-  const productId = validateProductId(body);
+  const customInput = (body as { custom?: unknown } | null)?.custom;
+  const custom = customInput === undefined ? null : validateCustomGift(customInput);
+  const productId = custom ? `custom-${ctx.newId()}` : validateProductId(body);
   // Optional: the Santa's Amazon link for the same gift. Anything that is not an Amazon link is refused.
-  const rawLink = (body as { amazonUrl?: unknown } | null)?.amazonUrl;
+  const rawLink = custom ? custom.amazonUrl : (body as { amazonUrl?: unknown } | null)?.amazonUrl;
   const amazonUrl = rawLink === undefined || rawLink === null || rawLink === '' ? null : normalizeAmazonUrl(rawLink);
   if (rawLink !== undefined && rawLink !== null && rawLink !== '' && amazonUrl === null) {
     throw new AppError('VALIDATION_ERROR', 'Paste a link from Amazon (https://...).', { amazonUrl: 'Paste a link from Amazon (https://...).' });
@@ -26,14 +29,32 @@ export const placeOrder = userRoute('placeOrder', async ({ ctx, user, params, bo
     throw new AppError('ALREADY_ORDERED', 'You have already ordered a gift.');
   }
 
-  const catalog = await ctx.repo.listProducts();
-  const verdict = checkProductAllowed(productId, catalog, mine.profile, event.budgetInr);
-  if (verdict === 'OVER_BUDGET') throw new AppError('OVER_BUDGET', 'That gift is over the budget.');
-  if (verdict !== 'OK') {
-    throw new AppError(
-      'PRODUCT_NOT_ALLOWED',
-      'That gift does not suit your receiver. Pick one from the list.',
-    );
+  if (custom) {
+    // Not in the catalogue: the same two safety rules still apply (budget, and nothing from a
+    // category the receiver asked to avoid).
+    if (custom.priceInr > event.budgetInr) throw new AppError('OVER_BUDGET', 'That gift is over the budget.');
+    if (mine.profile.dislikes.includes(custom.category as never)) {
+      throw new AppError('PRODUCT_NOT_ALLOWED', 'That gift does not suit your receiver.');
+    }
+    const product: Product = {
+      productId,
+      title: custom.title,
+      category: custom.category as Product['category'],
+      priceInr: custom.priceInr,
+      imagePath: '/images/custom-gift.svg',
+      tags: [],
+    };
+    await ctx.repo.putCustomProduct(product);
+  } else {
+    const catalog = await ctx.repo.listProducts();
+    const verdict = checkProductAllowed(productId, catalog, mine.profile, event.budgetInr);
+    if (verdict === 'OVER_BUDGET') throw new AppError('OVER_BUDGET', 'That gift is over the budget.');
+    if (verdict !== 'OK') {
+      throw new AppError(
+        'PRODUCT_NOT_ALLOWED',
+        'That gift does not suit your receiver. Pick one from the list.',
+      );
+    }
   }
 
   const shipTo = await ctx.repo.getPrivateInfo(mine.receiver.memberId);
@@ -52,6 +73,7 @@ export const placeOrder = userRoute('placeOrder', async ({ ctx, user, params, bo
     history: [{ status: 'PLACED', at }],
     createdAt: at,
     ...(amazonUrl ? { amazonUrl } : {}),
+    nextTeaseAt: nextTeaseAt(ctx),
   };
 
   try {

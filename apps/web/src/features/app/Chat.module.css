@@ -634,3 +634,43 @@
 .sendBtn:disabled {
   opacity: 0.4;
 }
+
+/* ---- chat tabs ---- */
+.chatTabs {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: rgba(244, 240, 231, 0.05);
+  border: 1px solid rgba(203, 166, 107, 0.2);
+  margin-bottom: var(--space-3);
+}
+.chatTab {
+  position: relative;
+  flex: 1;
+  min-height: 40px;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--c-text-muted-on-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+.chatTabOn {
+  background: var(--c-gold);
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.tabDot {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff6b5a;
+  box-shadow: 0 0 0 2px rgba(13, 35, 27, 0.9);
+}

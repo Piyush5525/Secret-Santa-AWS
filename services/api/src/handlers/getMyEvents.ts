@@ -4,6 +4,10 @@ import { userRoute } from '../route';
 
 /** GET /me/events: the events I am in, with my role and nickname. */
 export const getMyEvents = userRoute('getMyEvents', async ({ ctx, user }) => {
+  // Remember the login email (server-side only) so playful reminder mails can reach this person.
+  if ((await ctx.repo.getUserEmail(user.userId)) !== user.email) {
+    await ctx.repo.setUserEmail(user.userId, user.email);
+  }
   const links = await ctx.repo.listUserMemberships(user.userId);
   const rows = await Promise.all(
     links.map(async (link) => {

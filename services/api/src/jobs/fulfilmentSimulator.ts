@@ -1,6 +1,7 @@
-import { AppError } from '@sss/shared';
+import { AppError, type OrderRecord } from '@sss/shared';
 import type { Context } from '../context';
 import { advanceOrder, NEXT_STATUS } from '../services/orders';
+import { MAX_TEASES, nextTeaseAt, pickTease } from '../services/teasers';
 
 /** How long an order waits in each status before the simulator moves it on. */
 export const STEP_MS = { demo: 30_000, real: 24 * 60 * 60 * 1000 } as const;
@@ -24,6 +25,7 @@ export async function runFulfilmentSimulator(ctx: Context): Promise<{ advanced: 
 
   let advanced = 0;
   for (const order of orders) {
+    await sendTeaseIfDue(ctx, order);
     const lastChange = Date.parse(order.history.at(-1)?.at ?? order.createdAt);
     if (nowMs - lastChange < stepMs) continue;
     try {
@@ -39,4 +41,39 @@ export async function runFulfilmentSimulator(ctx: Context): Promise<{ advanced: 
     }
   }
   return { advanced };
+}
+
+/**
+ * A playful, anonymous teaser mail to the receiver at a random time while their gift is still on
+ * its way. It stops for good once the order is delivered (or cancelled), and after a few mails.
+ * Failing to email never blocks the order: the next try is simply scheduled later.
+ */
+async function sendTeaseIfDue(ctx: Context, order: OrderRecord): Promise<void> {
+  if (order.status === 'DELIVERED' || order.status === 'CANCELLED') return;
+  if (!order.nextTeaseAt || Date.parse(order.nextTeaseAt) > ctx.now().getTime()) return;
+  let sent = false;
+  try {
+    if ((order.teaseCount ?? 0) < MAX_TEASES) {
+      const member = await ctx.repo.getMember(order.eventId, order.receiverId);
+      const email = member && member.status === 'ACTIVE' ? await ctx.repo.getUserEmail(member.userId) : null;
+      if (email) {
+        const t = pickTease();
+        await ctx.mailer.send({
+          to: email,
+          subject: t.subject,
+          text: `${t.lines.join('\n\n')}\n\nOpen the app: ${ctx.config.webOrigin}\n\n(You will stop getting these the moment your parcel arrives.)`,
+          kind: 'GENERAL',
+        });
+        sent = true;
+      }
+    }
+  } catch {
+    ctx.log(`[error] tease order=${order.orderId}`);
+  }
+  // Even with no email on file, schedule again so a later login still gets its teasers.
+  await ctx.repo.setOrderTease(
+    order.orderId,
+    (order.teaseCount ?? 0) + (sent ? 1 : 0) >= MAX_TEASES ? '9999-12-31T00:00:00.000Z' : nextTeaseAt(ctx),
+    sent,
+  );
 }

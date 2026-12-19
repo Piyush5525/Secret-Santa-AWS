@@ -36,8 +36,8 @@ const fail = (reason: string): MessageCheck => ({ ok: false, reason });
 /**
  * Accept exactly one of: a sticker, an emoji, an emoji reacting to one message (emojiId + replyTo),
  * a quick chat, or a short custom text. Anything else is rejected. Who may send what:
- *  - Santa in to-my-receiver: stickers, emojis and reactions only (they can never type a word).
- *  - Receiver in to-my-santa: quick chats and short custom text.
+ *  - Santa in to-my-receiver: quick chats and short custom text.
+ *  - Receiver in to-my-santa: stickers, emojis and reactions only (they can never type a word).
  *  - event thread: stickers and the fixed event cheers.
  * Whether `replyTo` names a real message of the other person is checked by the API (it has the thread).
  */
@@ -62,29 +62,30 @@ export function validateMessage(input: unknown, ctx: MessageContext): MessageChe
     return { ok: true, message: { stickerId } };
   }
 
+  // to-my-receiver: I am the Santa. Quick chats and short custom text only.
   if (ctx.thread === 'to-my-receiver') {
-    if (stickerId !== undefined) {
-      if (!isStickerId(stickerId)) return fail('unknown sticker');
-      return ok({ stickerId }, 'SANTA');
+    if (quickId !== undefined) {
+      if (!isQuickChatId(quickId)) return fail('unknown quick chat');
+      return ok({ quickId }, 'SANTA');
     }
-    if (emojiId !== undefined) {
-      if (!isEmojiId(emojiId)) return fail('unknown emoji');
-      return ok(replyTo !== undefined ? { emojiId, replyTo } : { emojiId }, 'SANTA');
+    if (text !== undefined) {
+      const clean = validateCustomText(text);
+      if (clean === null) return fail('that text is not allowed');
+      return ok({ text: clean }, 'SANTA');
     }
-    return fail('a Santa can only send stickers, emojis and reactions');
+    return fail('a Santa can only send quick chats or short text');
   }
 
-  // to-my-santa: the receiver
-  if (quickId !== undefined) {
-    if (!isQuickChatId(quickId)) return fail('unknown quick chat');
-    return ok({ quickId }, 'RECEIVER');
+  // to-my-santa: I am the receiver. Stickers, emojis and reactions only.
+  if (stickerId !== undefined) {
+    if (!isStickerId(stickerId)) return fail('unknown sticker');
+    return ok({ stickerId }, 'RECEIVER');
   }
-  if (text !== undefined) {
-    const clean = validateCustomText(text);
-    if (clean === null) return fail('that text is not allowed');
-    return ok({ text: clean }, 'RECEIVER');
+  if (emojiId !== undefined) {
+    if (!isEmojiId(emojiId)) return fail('unknown emoji');
+    return ok(replyTo !== undefined ? { emojiId, replyTo } : { emojiId }, 'RECEIVER');
   }
-  return fail('a receiver can only send quick chats or short text');
+  return fail('a receiver can only send stickers, emojis and reactions');
 }
 
 function ok(message: ValidMessage, fromRole: MessageRole): MessageCheck {

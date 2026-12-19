@@ -154,7 +154,7 @@ export function validateProfile(input: unknown): { info: PrivateInfo; prefs: Pre
   };
 }
 
-export const WISHLIST_MAX = 10;
+export const WISHLIST_MAX = 3;
 
 export function validateWishlist(input: unknown): string[] {
   const b = asObject(input);
@@ -197,6 +197,31 @@ export function validateProductId(input: unknown): string {
   const id = text(b.productId, 1, 80);
   if (!id) reject({ productId: 'Pick a product.' });
   return id!;
+}
+
+/** A gift that is not in the catalogue: an Amazon link plus the title, price and category the Santa typed. */
+export interface CustomGiftInput {
+  amazonUrl: string;
+  title: string;
+  priceInr: number;
+  category: string;
+}
+
+export function validateCustomGift(input: unknown): CustomGiftInput {
+  const b = asObject(input);
+  const f: Fields = {};
+  const amazonUrl = normalizeAmazonUrl(b.amazonUrl);
+  if (!amazonUrl) f.amazonUrl = 'Paste a link from Amazon (https://...).';
+  const title = text(b.title, 3, 80);
+  if (!title) f.title = 'Give the gift a name (3 to 80 characters).';
+  const price = b.priceInr;
+  if (typeof price !== 'number' || !Number.isInteger(price) || price < 1 || price > 100000) {
+    f.priceInr = 'Enter the price as whole rupees, like 799.';
+  }
+  const category = isCategory(b.category) ? b.category : null;
+  if (!category) f.category = 'Pick the closest category.';
+  if (Object.keys(f).length > 0) reject(f);
+  return { amazonUrl: amazonUrl!, title: title!, priceInr: price as number, category: category! };
 }
 
 /* ----------------------------- reactions ---------------------------- */

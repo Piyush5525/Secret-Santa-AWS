@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Heart, Lock, MapPin, Save, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { WISHLIST_MAX } from '@sss/shared';
+import { Heart, Lock, MapPin, Save, ThumbsDown, ThumbsUp } from 'lucide-react';
 import type { ProfileDto } from '@sss/shared';
 import { api, call, ApiError, keys, queryClient, useConstants } from '../../services/api';
 import type { ProfileInput } from '../../services/apiClient';
@@ -39,11 +40,15 @@ export default function ProfilePage() {
   const [wish, setWish] = useState<string[]>([]);
   const [cat, setCat] = useState('All');
   const [saved, setSaved] = useState(false);
+  const [baseline, setBaseline] = useState('');
 
   useEffect(() => {
     if (profile.data) {
-      setForm(fromDto(profile.data));
-      setWish(profile.data.wishlist);
+      const f = fromDto(profile.data);
+      const w = profile.data.wishlist.slice(0, WISHLIST_MAX);
+      setForm(f);
+      setWish(w);
+      setBaseline(JSON.stringify([f, w]));
     }
   }, [profile.data]);
 
@@ -65,13 +70,15 @@ export default function ProfilePage() {
       queryClient.setQueryData(keys.profile(id), { ...p, wishlist: wish });
       queryClient.invalidateQueries({ queryKey: keys.event(id) });
       setSaved(true);
+      setBaseline(JSON.stringify([form, wish]));
       toast(p.profileDone ? 'Profile saved. Your Santa will love it.' : 'Saved');
     },
     onError: (e) => toast(e instanceof Error ? e.message : 'Could not save', 'error'),
   });
 
   const products = catalog.data?.products ?? [];
-  const shown = useMemo(() => (cat === 'All' ? products : products.filter((p) => p.category === cat)), [products, cat]);
+  const activeCat = cat === 'All' || !cat ? (constants.data?.categories[0] ?? '') : cat;
+  const shown = useMemo(() => products.filter((p) => p.category === activeCat), [products, activeCat]);
 
   if (profile.isLoading || constants.isLoading) return <Page><Loading rows={6} /></Page>;
   if (profile.error || constants.error) return <Page><ErrorState error={profile.error ?? constants.error} onRetry={() => { profile.refetch(); constants.refetch(); }} /></Page>;
@@ -79,6 +86,8 @@ export default function ProfilePage() {
   const c = constants.data!;
   const fields = save.error instanceof ApiError ? save.error.fields : {};
   const isOther = form.city === c.otherCity;
+  const alreadySaved = !!profile.data?.profileDone;
+  const dirty = JSON.stringify([form, wish]) !== baseline;
   const tastesReady = form.likes.length === 3 && form.dislikes.length === 3;
 
   const submit = (e: FormEvent) => {
@@ -145,22 +154,16 @@ export default function ProfilePage() {
         </Card>
 
         <Card>
-          <CardTitle icon={<Sparkles size={18} />} aside={`${form.interestTags.length}/10`}>Your interests</CardTitle>
-          <p className={s.muted}>Optional. These help your Santa (and our gift ideas) find something perfect.</p>
-          <ChipPicker label="Interests" options={c.interestTags} value={form.interestTags} onChange={(v) => set('interestTags', v)} max={10} readOnly={drawn} />
-        </Card>
-
-        <Card>
-          <CardTitle icon={<Heart size={18} />} aside={`${wish.length}/10`}>Wishlist</CardTitle>
-          <p className={s.muted}>Optional. Tap up to 10 things from the gift shop. Your Santa sees them.</p>
+          <CardTitle icon={<Heart size={18} />} aside={`${wish.length}/${WISHLIST_MAX}`}>Wishlist</CardTitle>
+          <p className={s.muted}>Optional. Pick up to 3 things from the gift shop. Your Santa sees them.</p>
           {catalog.isLoading ? (
             <Loading rows={2} />
           ) : catalog.error ? (
             <ErrorState error={catalog.error} onRetry={() => catalog.refetch()} />
           ) : (
             <>
-              <CategoryTabs categories={c.categories} value={cat} onChange={setCat} />
-              <div className={s.productGrid}>
+              <CategoryTabs categories={c.categories} value={activeCat} onChange={setCat} all={false} />
+              <div className={s.productGridCompact}>
                 {shown.map((p) => {
                   const on = wish.includes(p.productId);
                   return (
@@ -168,7 +171,7 @@ export default function ProfilePage() {
                       key={p.productId}
                       product={p}
                       selected={on}
-                      disabled={!on && wish.length >= 10}
+                      disabled={!on && wish.length >= WISHLIST_MAX}
                       onSelect={() => {
                         setSaved(false);
                         setWish((w) => (on ? w.filter((x) => x !== p.productId) : [...w, p.productId]));
@@ -183,9 +186,11 @@ export default function ProfilePage() {
 
         <div className={s.saveBar}>
           {!Object.keys(fields).length && <InlineError error={save.error} />}
-          {saved && !save.isPending && <span className={s.saved}>Saved ✓</span>}
-          <Button type="submit" variant="gold" size="lg" icon={<Save size={18} />} loading={save.isPending} disabled={save.isPending || (!drawn && !tastesReady)}>
-            {save.isPending ? 'Saving…' : !drawn && !tastesReady ? 'Pick 3 likes and 3 dislikes' : 'Save profile'}
+          <span className={s.saveHint}>
+            {saved && !save.isPending ? 'Saved ✓' : alreadySaved && !dirty ? 'Everything is saved' : !drawn && !tastesReady ? 'Pick 3 likes and 3 dislikes' : alreadySaved ? 'You have changes' : ''}
+          </span>
+          <Button type="submit" variant="gold" size="md" icon={<Save size={16} />} loading={save.isPending} disabled={save.isPending || (!drawn && !tastesReady) || (alreadySaved && !dirty)}>
+            {save.isPending ? 'Saving…' : alreadySaved ? 'Update profile' : 'Save profile'}
           </Button>
         </div>
       </form>

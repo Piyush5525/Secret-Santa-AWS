@@ -13,6 +13,8 @@ export interface ResolvedThread {
   threadId: string;
   /** What to store as `fromRole` for a message I send: SANTA, RECEIVER, or my nickname (event chat). */
   senderRole: MessageRole | string;
+  /** The person on the other end of a private chat (never sent to anyone). */
+  otherMemberId?: string;
 }
 
 export function parseThread(value: string): ThreadKind {
@@ -43,12 +45,12 @@ export async function resolveThread(
     if (!a) throw unavailable();
     const other = await ctx.repo.getMember(event.eventId, a.receiverId);
     if (!other || other.status !== 'ACTIVE') throw unavailable();
-    return { kind, threadId: a.threadId, senderRole: 'SANTA' };
+    return { kind, threadId: a.threadId, senderRole: 'SANTA', otherMemberId: other.memberId };
   }
 
   const a = await ctx.repo.getAssignmentByReceiver(event.eventId, me.memberId);
   if (!a) throw unavailable();
   const other = await ctx.repo.getMember(event.eventId, a.giverId);
   if (!other || other.status !== 'ACTIVE') throw unavailable();
-  return { kind, threadId: a.threadId, senderRole: 'RECEIVER' };
+  return { kind, threadId: a.threadId, senderRole: 'RECEIVER', otherMemberId: other.memberId };
 }
