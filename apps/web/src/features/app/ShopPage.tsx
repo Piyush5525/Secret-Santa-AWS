@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, Gift, Send, ShoppingBag } from 'lucide-react';
+import { ArrowUpDown, Gift, Link2, Send, ShoppingBag } from 'lucide-react';
 import { api, call, ApiError, productPhoto, keys, queryClient, useConstants } from '../../services/api';
 import { Button, Card, Empty, ErrorState, InlineError, Loading, Modal, Page } from '../../components/app/ui';
 import { inr } from '../../utils/dates';
@@ -21,6 +21,7 @@ export default function ShopPage() {
   const [cat, setCat] = useState('All');
   const [desc, setDesc] = useState(false);
   const [pick, setPick] = useState<string | null>(null);
+  const [link, setLink] = useState('');
 
   const products = useMemo(() => shop.data?.products ?? [], [shop.data]);
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function ShopPage() {
   }, [params, products]);
 
   const order = useMutation({
-    mutationFn: (productId: string) => call(api.placeOrder(id, productId)),
+    mutationFn: (productId: string) => call(api.placeOrder(id, productId, link.trim() || undefined)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: keys.match(id) });
       navigate(`/app/e/${id}/delivery`);
@@ -40,6 +41,12 @@ export default function ShopPage() {
     const list = cat === 'All' ? products : products.filter((p) => p.category === cat);
     return [...list].sort((a, b) => (desc ? b.priceInr - a.priceInr : a.priceInr - b.priceInr));
   }, [products, cat, desc]);
+
+  const groups = useMemo(() => {
+    const by = new Map<string, typeof shown>();
+    for (const p of shown) by.set(p.category, [...(by.get(p.category) ?? []), p]);
+    return [...by.entries()];
+  }, [shown]);
 
   if (match.data?.myOrder) return <Navigate to="../match" replace />;
   if (match.isLoading || shop.isLoading) return <Page><Loading rows={6} /></Page>;
@@ -65,15 +72,26 @@ export default function ShopPage() {
           <Empty icon={<ShoppingBag size={22} />} title="Nothing here">Try another category.</Empty>
         </Card>
       ) : (
-        <div className={s.productGrid}>
-          {shown.map((p) => (
-            <ProductCard
-              key={p.productId}
-              product={p}
-              selected={pick === p.productId}
-              onSelect={() => setPick(p.productId)}
-              note={wish.has(p.productId) ? '♥ On their wishlist' : m.receiver.likes.includes(p.category) ? `They love ${p.category}` : undefined}
-            />
+        <div className={s.catSection}>
+          {groups.map(([category, items]) => (
+            <section key={category} aria-label={category}>
+              {cat === 'All' && (
+                <h3 className={s.catHead}>
+                  {category} <small>{items.length} gifts</small>
+                </h3>
+              )}
+              <div className={s.productGridCompact}>
+                {items.map((p) => (
+                  <ProductCard
+                    key={p.productId}
+                    product={p}
+                    selected={pick === p.productId}
+                    onSelect={() => setPick(p.productId)}
+                    note={wish.has(p.productId) ? '♥ Wishlist' : m.receiver.likes.includes(p.category) ? 'They love this' : undefined}
+                  />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
@@ -112,6 +130,11 @@ export default function ShopPage() {
             </div>
           </div>
         )}
+        <label className={s.linkLabel}>
+          <span><Link2 size={13} /> Amazon link (optional)</span>
+          <input className={s.linkInput} type="url" inputMode="url" placeholder="https://www.amazon.in/dp/…" value={link} onChange={(e) => setLink(e.target.value)} />
+          <small className={s.fine}>Paste the product page so you can find it again. You can change it later.</small>
+        </label>
         <p>You can only send one gift, and it can’t be changed afterwards. We ship it to their address; you never see it.</p>
         <InlineError error={order.error} />
       </Modal>

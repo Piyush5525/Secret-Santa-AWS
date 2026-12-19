@@ -1,5 +1,5 @@
 import { checkProductAllowed } from '@sss/core';
-import { AppError, validateProductId, type OrderRecord } from '@sss/shared';
+import { AppError, normalizeAmazonUrl, validateProductId, type OrderRecord } from '@sss/shared';
 import { created } from '../http';
 import { RepoConflict } from '../ports/repository';
 import { userRoute } from '../route';
@@ -14,6 +14,12 @@ import { loadMyReceiver } from '../services/receiver';
 export const placeOrder = userRoute('placeOrder', async ({ ctx, user, params, body }) => {
   const { event, member } = await requireMember(ctx, user, param(params, 'id'));
   const productId = validateProductId(body);
+  // Optional: the Santa's Amazon link for the same gift. Anything that is not an Amazon link is refused.
+  const rawLink = (body as { amazonUrl?: unknown } | null)?.amazonUrl;
+  const amazonUrl = rawLink === undefined || rawLink === null || rawLink === '' ? null : normalizeAmazonUrl(rawLink);
+  if (rawLink !== undefined && rawLink !== null && rawLink !== '' && amazonUrl === null) {
+    throw new AppError('VALIDATION_ERROR', 'Paste a link from Amazon (https://...).', { amazonUrl: 'Paste a link from Amazon (https://...).' });
+  }
   const mine = await loadMyReceiver(ctx, event, member);
 
   if (await ctx.repo.getOrderByGiver(event.eventId, member.memberId)) {
@@ -45,6 +51,7 @@ export const placeOrder = userRoute('placeOrder', async ({ ctx, user, params, bo
     shipTo, // a copy, so later profile changes cannot redirect a parcel in transit
     history: [{ status: 'PLACED', at }],
     createdAt: at,
+    ...(amazonUrl ? { amazonUrl } : {}),
   };
 
   try {

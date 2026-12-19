@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CATEGORIES, CHAT_QUESTIONS, CITIES as SHARED_CITIES } from '@sss/shared';
+import { CATEGORIES, CHAT_EMOJIS, CITIES as SHARED_CITIES } from '@sss/shared';
 import { createTestApi, GIFT_DAY, type TestApi } from './harness';
 
 let api: TestApi;
@@ -62,7 +62,9 @@ describe('GET /constants and GET /catalog', () => {
     const res = await api.call('GET', '/constants');
     expect(res.status).toBe(200);
     expect(res.body.categories).toEqual([...CATEGORIES]);
-    expect(res.body.chatQuestions).toHaveLength(CHAT_QUESTIONS.length);
+    expect(res.body.emojis).toHaveLength(CHAT_EMOJIS.length);
+    expect(res.body.quickChatGroups.length).toBeGreaterThan(3);
+    expect(res.body.chatQuestions).toBeUndefined();
     expect(res.body.cities).toHaveLength(SHARED_CITIES.length);
     expect(res.body.stickers).toHaveLength(12);
     // only "Can't wait!": no "Order placed!" or "Gift arrived!" cheer exists (see privacy tests)

@@ -22,6 +22,7 @@ export const ERROR_CODES = [
   // Added with the unboxing reaction feature.
   'NOT_DELIVERED',
   'ALREADY_REACTED',
+  'ALREADY_REVIEWED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -48,6 +49,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   INTERNAL_ERROR: 500,
   NOT_DELIVERED: 409,
   ALREADY_REACTED: 409,
+  ALREADY_REVIEWED: 409,
 };
 
 export const MIN_MEMBERS = 3;

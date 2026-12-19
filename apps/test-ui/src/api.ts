@@ -47,9 +47,11 @@ export interface ApiOptions {
 export type ThreadName = 'to-my-receiver' | 'to-my-santa' | 'event';
 
 export interface ChatMessageInput {
-  questionId?: string;
-  answerId?: string;
   stickerId?: string;
+  emojiId?: string;
+  replyTo?: string;
+  quickId?: string;
+  text?: string;
 }
 
 export interface ProfileInput {

@@ -1,3 +1,4 @@
+import { QUICK_CHATS } from '@sss/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApi, type TestApi, type TestUser } from './harness';
 
@@ -35,7 +36,7 @@ describe("member-facing responses never contain another member's memberId or use
         'POST to-my-receiver',
         await api.call('POST', `/events/${ev.eventId}/threads/to-my-receiver/messages`, {
           token: u.token,
-          body: { questionId: 'q-colour' },
+          body: { emojiId: 'heart' },
         }),
       );
       record(
@@ -53,7 +54,7 @@ describe("member-facing responses never contain another member's memberId or use
         'POST to-my-santa',
         await api.call('POST', `/events/${ev.eventId}/threads/to-my-santa/messages`, {
           token: u.token,
-          body: { questionId: 'q-colour', answerId: 'q-colour:red' },
+          body: { quickId: QUICK_CHATS[0]!.id },
         }),
       );
     }

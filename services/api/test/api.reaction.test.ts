@@ -79,6 +79,7 @@ describe('POST /events/:id/me/incoming/reaction (unboxing reaction)', () => {
       'product',
       'reaction',
       'status',
+      'tracker',
     ]);
 
     // the Santa got exactly one GIFT_REACTION notification; the receiver got none

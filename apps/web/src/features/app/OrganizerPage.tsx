@@ -2,12 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeftRight, Ban, CheckCircle2, Dices, Link2Off, ShieldCheck, Trash2, Users, Wand2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, ArrowRight, ExternalLink, Ban, CheckCircle2, Dices, Gift, Link2Off, ShieldCheck, Trash2, Users, Wand2 } from 'lucide-react';
 import type { DrawCheckDto } from '@sss/shared';
-import { api, call, ApiError, keys, POLL_MS, queryClient } from '../../services/api';
+import { api, call, ApiError, keys, POLL_MS, productPhoto, queryClient } from '../../services/api';
 import { useSession } from '../../stores/session';
 import { Badge, Button, Card, CardTitle, Empty, ErrorState, InlineError, Loading, Modal, Page, Select } from '../../components/app/ui';
-import { formatDay } from '../../utils/dates';
+import { formatDay, inr } from '../../utils/dates';
+import { OrderTracker, ReviewView } from './OrderExtras';
 import { useEventCtx } from './EventLayout';
 import { SharePanel } from './SharePanel';
 import s from './screens.module.css';
@@ -39,6 +40,51 @@ function Stats({ eventId, drawn }: { eventId: string; drawn: boolean }) {
             <CountUp value={Number(n)} />
           </strong>
           <span>{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The organizer's full picture after the draw: who gives to whom, the gift, its price and where it is. */
+function Matches({ eventId }: { eventId: string }) {
+  const q = useQuery({ queryKey: keys.orgMatches(eventId), queryFn: () => call(api.organizerMatches(eventId)), refetchInterval: POLL_MS });
+  if (q.isLoading) return <Loading rows={3} />;
+  if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  const d = q.data!;
+  const total = d.matches.reduce((n, m) => n + (m.order?.product.priceInr ?? 0), 0);
+  return (
+    <div className={s.matchRows}>
+      <p className={s.muted}>
+        {d.matches.filter((m) => m.order).length} of {d.matches.length} gifts chosen · {inr(total)} in total · gift day {formatDay(d.giftDay)}
+      </p>
+      {d.matches.map((m) => (
+        <div key={m.giverName + m.receiverName} className={s.matchRow}>
+          <div className={s.matchPair}>
+            <strong>{m.giverName}</strong> <ArrowRight size={14} aria-hidden /> <strong>{m.receiverName}</strong>
+          </div>
+          {m.order ? (
+            <>
+              <div className={s.matchGift}>
+                <img src={productPhoto(m.order.product)} alt="" loading="lazy" />
+                <div>
+                  <strong>{m.order.product.title}</strong>
+                  <span>{m.order.product.category} · {inr(m.order.product.priceInr)}</span>
+                  {m.order.deliveredOn && <span>Delivered {formatDay(m.order.deliveredOn)}</span>}
+                </div>
+              </div>
+              <OrderTracker steps={m.order.tracker} />
+              {m.order.amazonUrl && (
+                <a className={s.amazonLink} href={m.order.amazonUrl} target="_blank" rel="noopener noreferrer nofollow">
+                  <ExternalLink size={14} /> Amazon link
+                </a>
+              )}
+              {m.order.reaction && <span className={s.muted}>{m.order.reaction.emoji} {m.order.reaction.label}</span>}
+              {m.order.review && <ReviewView review={m.order.review} />}
+            </>
+          ) : (
+            <span className={s.muted}>Hasn’t picked a gift yet</span>
+          )}
         </div>
       ))}
     </div>
@@ -280,6 +326,13 @@ export default function OrganizerPage() {
           <Button variant="gold" size="lg" icon={<ShieldCheck size={18} />} onClick={() => runCheck.mutate()} loading={runCheck.isPending} disabled={runCheck.isPending || !!fixing}>
             {runCheck.isPending ? 'Checking…' : 'Check and draw'}
           </Button>
+        </Card>
+      )}
+
+      {!open && (
+        <Card>
+          <CardTitle icon={<Gift size={18} />}>All matches</CardTitle>
+          <Matches eventId={id} />
         </Card>
       )}
 

@@ -25,6 +25,7 @@ import type {
   MyEventDto,
   NotificationDto,
   OpsOrderDto,
+  OrganizerMatchesDto,
   OrganizerMemberDto,
   OrganizerStatsDto,
   ProductDto,
@@ -51,9 +52,11 @@ export interface ApiOptions {
 export type ThreadName = 'to-my-receiver' | 'to-my-santa' | 'event';
 
 export interface ChatMessageInput {
-  questionId?: string;
-  answerId?: string;
   stickerId?: string;
+  emojiId?: string;
+  replyTo?: string;
+  quickId?: string;
+  text?: string;
 }
 
 export interface ProfileInput {
@@ -156,6 +159,8 @@ export function createApi({ baseUrl, getToken, fetchImpl }: ApiOptions) {
     /* organizer */
     organizerMembers: (id: string) =>
       request<{ members: OrganizerMemberDto[] }>('GET', `${events(id)}/organizer/members`),
+    organizerMatches: (id: string) =>
+      request<OrganizerMatchesDto>('GET', `${events(id)}/organizer/matches`),
     organizerStats: (id: string) =>
       request<OrganizerStatsDto>('GET', `${events(id)}/organizer/stats`),
     listRules: (id: string) => request<{ rules: RuleDto[] }>('GET', `${events(id)}/rules`),
@@ -178,8 +183,12 @@ export function createApi({ baseUrl, getToken, fetchImpl }: ApiOptions) {
       request<{ products: ProductDto[] }>('GET', `${events(id)}/me/catalog`),
     suggestions: (id: string) =>
       request<{ ideas: GiftIdeaDto[] }>('GET', `${events(id)}/me/suggestions`),
-    placeOrder: (id: string, productId: string) =>
-      request<{ orderId: string; status: string }>('POST', `${events(id)}/me/order`, { productId }),
+    placeOrder: (id: string, productId: string, amazonUrl?: string) =>
+      request<{ orderId: string; status: string }>('POST', `${events(id)}/me/order`, amazonUrl ? { productId, amazonUrl } : { productId }),
+    setOrderLink: (id: string, amazonUrl: string | null) =>
+      request<{ amazonUrl: string | null }>('PUT', `${events(id)}/me/order/link`, { amazonUrl }),
+    review: (id: string, rating: number, text?: string) =>
+      request<IncomingDto>('POST', `${events(id)}/me/incoming/review`, text ? { rating, text } : { rating }),
     incoming: (id: string) => request<IncomingDto>('GET', `${events(id)}/me/incoming`),
     leave: (id: string) => request<{ status: 'LEFT' }>('POST', `${events(id)}/me/leave`),
 

@@ -1,22 +1,36 @@
 // Cognito custom-auth triggers (one Lambda, told apart by `triggerSource`): they turn Cognito's
 // CUSTOM_AUTH flow into "email me a 6-digit code". Cognito still owns users, sessions and tokens.
 //
-// Cognito gives a trigger only 5 seconds, and SMTP (Gmail) can take longer than that. So this
-// Lambda never sends mail: it makes the code and parks it in DynamoDB for a few seconds, and the
-// API Lambda (CognitoAuthProvider.startOtp) picks it up and emails it with a much longer budget.
-import { createHash, randomInt } from 'node:crypto';
+// Two things shape this file:
+//  1. Cognito gives a trigger only 5 seconds and SMTP (Gmail) can take longer, so this Lambda never
+//     sends mail. It makes the code and parks it in DynamoDB for a few seconds; the API Lambda
+//     (CognitoAuthProvider.startOtp) picks it up, emails it and deletes it.
+//  2. A wrong try must not break the right code. So the code is not kept in Cognito's challenge
+//     state (which does not reliably survive a retry). Its hash lives in DynamoDB and the verify
+//     step checks the typed code against that, whichever attempt it is.
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 
 const MAX_TRIES = 3;
+/** The plaintext code waits this long for the API to pick it up and email it. */
 const CODE_HANDOFF_TTL_MS = 60_000;
+/** How long a code can be typed in. Matches the Cognito session validity on the app client. */
+const CODE_VALID_MS = 5 * 60_000;
 
-/** Where the API finds the fresh code. Keyed by a hash so no email address is stored in a key. */
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+const emailId = (email: string) => sha(email.trim().toLowerCase()).slice(0, 32);
+
+/** Where the API finds the fresh code (plaintext, deleted right after it is emailed). */
 export function authCodeKey(email: string): string {
-  return `AUTHCODE#${createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 32)}`;
+  return `AUTHCODE#${emailId(email)}`;
 }
+/** Where the verify step finds the hash of the code to check against. */
+const authHashKey = (email: string) => `AUTHHASH#${emailId(email)}`;
+const codeHash = (email: string, code: string) => sha(`${email.trim().toLowerCase()}:${code}`);
 
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const table = () => process.env.TABLE_NAME;
 
 interface Session {
   challengeName: string;
@@ -29,7 +43,6 @@ interface TriggerEvent {
   request: {
     session?: Session[];
     userAttributes?: Record<string, string>;
-    privateChallengeAnswer?: string;
     challengeAnswer?: string;
   };
   response: {
@@ -45,6 +58,7 @@ interface TriggerEvent {
 
 export async function handler(event: TriggerEvent): Promise<TriggerEvent> {
   const session = event.request.session ?? [];
+  const email = event.request.userAttributes?.email ?? '';
 
   if (event.triggerSource === 'DefineAuthChallenge_Authentication') {
     const last = session[session.length - 1];
@@ -60,31 +74,46 @@ export async function handler(event: TriggerEvent): Promise<TriggerEvent> {
       event.response.challengeName = 'CUSTOM_CHALLENGE';
     }
   } else if (event.triggerSource === 'CreateAuthChallenge_Authentication') {
-    // First try: make a code and hand it to the API. Retries inside the same session reuse it
-    // and send nothing new.
-    const previous = session[session.length - 1]?.challengeMetadata;
-    let code = previous?.startsWith('CODE-') ? previous.slice(5) : '';
-    if (!code) {
-      code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    // Only the first challenge of a login makes a code. A retry after a wrong try keeps the code
+    // that was already emailed.
+    if (session.length === 0) {
+      const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+      const now = Date.now();
       await doc.send(
         new PutCommand({
-          TableName: process.env.TABLE_NAME,
-          Item: {
-            PK: authCodeKey(event.request.userAttributes?.email ?? ''),
-            SK: 'CODE',
-            code,
-            expiresAt: Date.now() + CODE_HANDOFF_TTL_MS,
-          },
+          TableName: table(),
+          Item: { PK: authCodeKey(email), SK: 'CODE', code, expiresAt: now + CODE_HANDOFF_TTL_MS },
+        }),
+      );
+      await doc.send(
+        new PutCommand({
+          TableName: table(),
+          Item: { PK: authHashKey(email), SK: 'HASH', hash: codeHash(email, code), expiresAt: now + CODE_VALID_MS },
         }),
       );
     }
     event.response.publicChallengeParameters = { hint: 'email' };
-    event.response.privateChallengeParameters = { answer: code };
-    event.response.challengeMetadata = `CODE-${code}`;
+    // Cognito insists on an answer here; the real check happens in the verify step below.
+    event.response.privateChallengeParameters = { answer: 'unused' };
+    console.log(JSON.stringify({ t: 'create', first: session.length === 0 }));
   } else if (event.triggerSource === 'VerifyAuthChallengeResponse_Authentication') {
-    event.response.answerCorrect =
-      !!event.request.privateChallengeAnswer &&
-      event.request.privateChallengeAnswer === event.request.challengeAnswer;
+    const got = await doc.send(
+      new GetCommand({ TableName: table(), Key: { PK: authHashKey(email), SK: 'HASH' }, ConsistentRead: true }),
+    );
+    const item = got.Item as { hash?: string; expiresAt?: number } | undefined;
+    let correct = false;
+    if (item?.hash && (item.expiresAt ?? 0) > Date.now() && event.request.challengeAnswer) {
+      const a = Buffer.from(item.hash);
+      const b = Buffer.from(codeHash(email, event.request.challengeAnswer));
+      correct = a.length === b.length && timingSafeEqual(a, b);
+    }
+    if (correct) {
+      // Spent: the same code cannot log in twice.
+      await doc.send(new DeleteCommand({ TableName: table(), Key: { PK: authHashKey(email), SK: 'HASH' } }));
+    }
+    event.response.answerCorrect = correct;
+    // Counts and outcomes only, never the code or the address.
+    console.log(JSON.stringify({ t: 'verify', correct, found: !!item, expired: !!item && (item.expiresAt ?? 0) <= Date.now() }));
   }
   return event;
 }

@@ -414,10 +414,10 @@ async function run(stack: Awaited<ReturnType<typeof startStack>>) {
   step('6 orders placed; bad orders were refused; receivers see nothing yet');
 
   /* ---------------------------------------------------------------- 7. chats */
-  console.log('7. Chats (fixed questions, answers and stickers only)');
+  console.log('7. Chats (quick chats, emojis and stickers)');
   for (const f of friends)
     expectStatus(
-      await f.api.postMessage(eventId, 'to-my-receiver', { questionId: 'q-colour' }),
+      await f.api.postMessage(eventId, 'to-my-receiver', { emojiId: 'heart' }),
       201,
       `${f.def.first} asks`,
     );
@@ -425,13 +425,10 @@ async function run(stack: Awaited<ReturnType<typeof startStack>>) {
     const seen = (await f.api.messages(eventId, 'to-my-santa')).body.messages;
     check(
       seen.length === 1 && seen[0]!.fromRole === 'SANTA',
-      `${f.def.first} received one question from "SANTA"`,
+      `${f.def.first} received one message from "SANTA"`,
     );
     expectStatus(
-      await f.api.postMessage(eventId, 'to-my-santa', {
-        questionId: 'q-colour',
-        answerId: 'q-colour:red',
-      }),
+      await f.api.postMessage(eventId, 'to-my-santa', { quickId: 'like:i-love-books' }),
       201,
       `${f.def.first} answers`,
     );

@@ -86,6 +86,11 @@ export const TEMPLATES: Record<Exclude<MessageKind, 'COUNTDOWN'>, string[]> & {
     'Mission accomplished, Santa! Your gift was unboxed and got a reaction.',
     'Psst, Santa! Someone loved unwrapping your surprise. Check their reaction in the app.',
   ],
+  GIFT_REVIEW: [
+    'Your receiver left a review of your gift! Open the app to read it.',
+    'Ho ho ho! Your gift got a star rating. Peek at your match to see it.',
+    'The reviews are in, Santa! See what your receiver wrote about your gift.',
+  ],
 };
 
 /** Variants for the day gift day arrives (the countdown phrase makes no sense for 0 days). */

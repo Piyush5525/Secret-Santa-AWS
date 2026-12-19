@@ -10,6 +10,8 @@ import type {
   ProfileDto,
   Product,
   ReactionDto,
+  ReviewDto,
+  TrackerStepDto,
 } from '@sss/shared';
 import { dayOf } from './chat';
 import { toProductDto } from './product';
@@ -64,7 +66,11 @@ export function toMatchDto(input: {
       orderId: input.myOrder.order.orderId,
       status: input.myOrder.order.status,
       product: toProductDto(input.myOrder.product),
+      tracker: toTracker(input.myOrder.order),
     };
+    if (input.myOrder.order.amazonUrl) dto.myOrder.amazonUrl = input.myOrder.order.amazonUrl;
+    const review = toReviewDto(input.myOrder.order);
+    if (review) dto.myOrder.review = review;
     const reaction = toReactionDto(input.myOrder.order);
     if (reaction) dto.myOrder.reaction = reaction;
   }
@@ -88,6 +94,8 @@ export function toIncomingDto(order: OrderRecord | null, product: Product | null
     if (product) dto.product = toProductDto(product);
     const reaction = toReactionDto(order);
     if (reaction) dto.myReaction = reaction;
+    const review = toReviewDto(order);
+    if (review) dto.myReview = review;
     return dto;
   }
   return { status: 'ON_ITS_WAY', date };
@@ -100,4 +108,17 @@ export function toIncomingDto(order: OrderRecord | null, product: Product | null
 export function toReactionDto(order: OrderRecord): ReactionDto | undefined {
   const r = order.reaction ? findReaction(order.reaction.reactionId) : undefined;
   return r ? { id: r.id, label: r.label, emoji: r.emoji } : undefined;
+}
+
+/** Every status the order has reached, with the day (India time). The Santa and organizer see this. */
+export function toTracker(order: OrderRecord): TrackerStepDto[] {
+  return order.history.map((h) => ({ status: h.status, date: dayOf(h.at) }));
+}
+
+/** Stars and words only, no date and no name. */
+export function toReviewDto(order: OrderRecord): ReviewDto | undefined {
+  if (!order.review) return undefined;
+  const dto: ReviewDto = { rating: order.review.rating };
+  if (order.review.text) dto.text = order.review.text;
+  return dto;
 }

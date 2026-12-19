@@ -1,11 +1,12 @@
 import {
   CATEGORIES,
-  CHAT_QUESTIONS,
+  CHAT_EMOJIS,
   CITIES,
   EVENT_CHEERS,
   INDIAN_STATES,
   INTEREST_TAGS,
   OTHER_CITY,
+  QUICK_CHAT_GROUPS,
   REACTIONS,
   STICKERS,
 } from '@sss/shared';
@@ -20,7 +21,8 @@ export const getConstants = publicRoute('getConstants', async () =>
     cities: CITIES,
     otherCity: OTHER_CITY,
     states: INDIAN_STATES,
-    chatQuestions: CHAT_QUESTIONS,
+    quickChatGroups: QUICK_CHAT_GROUPS,
+    emojis: CHAT_EMOJIS,
     stickers: STICKERS,
     eventCheers: EVENT_CHEERS,
     reactions: REACTIONS,

@@ -353,15 +353,15 @@ async function main() {
     for (const email of people) {
       await switchTo(email);
       await setValue('thread', 'to-my-receiver');
-      await click('send-question', 201);
+      await click('send-emoji', 201);
     }
     for (const email of people) {
       await switchTo(email);
       await setValue('thread', 'to-my-santa');
       const seen = await click('list-messages');
-      if (!seen.body?.messages?.some((m: any) => m.questionId))
-        problems.push(`${email} did not receive the question`);
-      await click('send-answer', 201);
+      if (!seen.body?.messages?.some((m: any) => m.emojiId))
+        problems.push(`${email} did not receive the emoji`);
+      await click('send-quick', 201);
     }
     await setValue('thread', 'event');
     const stickers = await optionValues('sticker');

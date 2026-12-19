@@ -1,3 +1,4 @@
+import { QUICK_CHATS } from '@sss/shared';
 /**
  * Section 2 of the spec as tests. One six-person event (six cities, two rules) goes through every
  * phase: before the draw, after it, with orders and chats, with gifts shipped and delivered, and
@@ -227,7 +228,7 @@ beforeAll(async () => {
     orderIds.push(placed.body.orderId);
     await api.call('POST', `/events/${eventId}/threads/to-my-receiver/messages`, {
       token: u.token,
-      body: { questionId: 'q-colour' },
+      body: { emojiId: 'heart' },
     });
     await api.call('POST', `/events/${eventId}/threads/event/messages`, {
       token: u.token,
@@ -237,7 +238,7 @@ beforeAll(async () => {
   for (const u of users) {
     await api.call('POST', `/events/${eventId}/threads/to-my-santa/messages`, {
       token: u.token,
-      body: { questionId: 'q-colour', answerId: 'q-colour:blue' },
+      body: { quickId: QUICK_CHATS[0]!.id },
     });
     await api.call('POST', `/events/${eventId}/threads/to-my-santa/messages`, {
       token: u.token,
@@ -399,8 +400,12 @@ describe("a Santa sees only the receiver's nickname, tastes, budget, order-by da
         // `reaction` (id, label, emoji: no date) appears once the receiver has reacted.
         const keys = Object.keys(body.myOrder).sort();
         expect([
-          ['orderId', 'product', 'status'],
-          ['orderId', 'product', 'reaction', 'status'],
+          ['orderId', 'product', 'status', 'tracker'],
+          ['orderId', 'product', 'reaction', 'status', 'tracker'],
+          ['amazonUrl', 'orderId', 'product', 'status', 'tracker'],
+          ['amazonUrl', 'orderId', 'product', 'reaction', 'review', 'status', 'tracker'],
+          ['amazonUrl', 'orderId', 'product', 'reaction', 'status', 'tracker'],
+          ['orderId', 'product', 'reaction', 'review', 'status', 'tracker'],
         ]).toContainEqual(keys);
         if (body.myOrder.reaction)
           expect(Object.keys(body.myOrder.reaction).sort()).toEqual(['emoji', 'id', 'label']);
@@ -502,7 +507,7 @@ describe('a receiver never receives anything that identifies their Santa', () =>
         expect(['SANTA', 'RECEIVER']).toContain(m.fromRole);
         expect(
           Object.keys(m).every((k) =>
-            ['msgId', 'date', 'fromRole', 'questionId', 'answerId', 'stickerId'].includes(k),
+            ['msgId', 'date', 'fromRole', 'emojiId', 'replyTo', 'quickId', 'text', 'stickerId'].includes(k),
           ),
         ).toBe(true);
       }

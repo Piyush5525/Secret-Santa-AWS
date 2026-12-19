@@ -1,68 +1,132 @@
 /**
- * All chat is predefined. A message can only reference ids from this file.
- * Answer ids are globally unique ("<questionId>:<slug>") so an answer always names its question.
+ * Chat is built from fixed pieces, like Among Us quick-chat:
+ *  - the receiver taps a quick chat (grouped lines such as "I love books") or types a short custom line;
+ *  - the Santa can only send a sticker, an emoji, or react to one of the receiver's messages.
+ * A message can only reference ids from this file (or, for custom text, pass validateCustomText),
+ * so nobody can give themselves away.
  */
 
-export interface ChatAnswer {
+export interface QuickChat {
   id: string;
   label: string;
 }
 
-export interface ChatQuestion {
+export interface QuickChatGroup {
   id: string;
   label: string;
-  answers: ChatAnswer[];
+  emoji: string;
+  chats: QuickChat[];
 }
 
-function q(id: string, label: string, answers: string[]): ChatQuestion {
+function group(id: string, label: string, emoji: string, lines: string[]): QuickChatGroup {
   return {
     id,
     label,
-    answers: answers.map((a) => ({
-      id: `${id}:${a
+    emoji,
+    chats: lines.map((line) => ({
+      id: `${id}:${line
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '')}`,
-      label: a,
+      label: line,
     })),
   };
 }
 
-export const CHAT_QUESTIONS: ChatQuestion[] = [
-  q('q-colour', 'Favourite colour?', [
-    'Red',
-    'Blue',
-    'Green',
-    'Pink',
-    'Black',
-    'White',
+export const QUICK_CHAT_GROUPS: QuickChatGroup[] = [
+  group('like', 'I like', '💛', [
+    'I love books',
+    'I love gadgets',
+    'I love chocolates and snacks',
+    'I love skincare',
+    'I love plants',
+    'I love music',
+    'I love games',
+    'I love stationery',
+  ]),
+  group('avoid', 'Please no', '🚫', [
+    'No clothes please',
+    'No food please',
+    'Nothing too big',
+    'Nothing scented',
+    'No home decor',
+  ]),
+  group('style', 'My style', '🎨', [
+    'Red is my colour',
+    'Blue is my colour',
+    'Green is my colour',
+    'Pink is my colour',
+    'Black is my colour',
+    'Something practical',
+    'Something fun',
+    'Something handmade',
+    'Something for my desk',
     'Surprise me!',
   ]),
-  q('q-size', 'Big or small gift?', ['Big', 'Small', 'Surprise me!']),
-  q('q-taste', 'Sweet or savoury?', ['Sweet', 'Savoury', 'Both']),
-  q('q-practical', 'Practical or fun?', ['Practical', 'Fun', 'Both']),
-  q('q-drink', 'Tea or coffee?', ['Tea', 'Coffee', 'Neither']),
-  q('q-place', 'Indoor or outdoor person?', ['Indoor', 'Outdoor', 'Both']),
-  q('q-handmade', 'Do you like handmade things?', ['Yes', 'No']),
-  q('q-season', 'Favourite season?', ['Summer', 'Monsoon', 'Winter']),
-  q('q-desk', 'Would you like something for your desk?', ['Yes', 'No']),
-  q('q-category', "Any category you're loving lately?", [
-    'Books',
-    'Tech gadgets',
-    'Fashion',
-    'Beauty and skincare',
-    'Home decor',
-    'Stationery',
-    'Food and chocolates',
-    'Fitness',
-    'Music',
-    'Games',
-    'Plants',
-    'Handmade',
+  group('hint', 'Hints', '🔎', [
+    'I use it every day',
+    'It makes me smile',
+    'Think smaller',
+    'Think bigger',
+    'Warmer!',
+    'Colder!',
   ]),
-  q('q-daypart', 'Morning person or night owl?', ['Morning person', 'Night owl', 'Both']),
-  q('q-evening', 'Movie night or game night?', ['Movie night', 'Game night', 'Both']),
+  group('thanks', 'Thanks', '🎁', [
+    'Thank you, Santa!',
+    'You are the best!',
+    'I cannot wait!',
+    'Is it here yet?',
+  ]),
 ];
+
+export const QUICK_CHATS: QuickChat[] = QUICK_CHAT_GROUPS.flatMap((g) => g.chats);
+
+export function findQuickChat(id: string): QuickChat | undefined {
+  return QUICK_CHATS.find((c) => c.id === id);
+}
+
+export function isQuickChatId(id: string): boolean {
+  return findQuickChat(id) !== undefined;
+}
+
+/** Emojis the Santa can send, or use to react to one of the receiver's messages. */
+export interface ChatEmoji {
+  id: string;
+  emoji: string;
+  label: string;
+}
+
+export const CHAT_EMOJIS: ChatEmoji[] = [
+  { id: 'heart', emoji: '❤️', label: 'Heart' },
+  { id: 'joy', emoji: '😂', label: 'Laughing' },
+  { id: 'heart-eyes', emoji: '😍', label: 'Heart eyes' },
+  { id: 'party', emoji: '🎉', label: 'Party' },
+  { id: 'thumbs-up', emoji: '👍', label: 'Thumbs up' },
+  { id: 'fire', emoji: '🔥', label: 'Fire' },
+  { id: 'partying', emoji: '🥳', label: 'Celebrating' },
+  { id: 'santa', emoji: '🎅', label: 'Santa' },
+  { id: 'gift', emoji: '🎁', label: 'Gift' },
+  { id: 'star', emoji: '⭐', label: 'Star' },
+  { id: 'pray', emoji: '🙏', label: 'Please' },
+  { id: 'yum', emoji: '😋', label: 'Yum' },
+];
+
+export function isEmojiId(id: string): boolean {
+  return CHAT_EMOJIS.some((e) => e.id === id);
+}
+
+/** A receiver's own short line. Plain words only: no links, addresses or phone numbers. */
+export const CUSTOM_TEXT_MAX = 100;
+
+export function validateCustomText(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const t = value.replace(/\s+/g, ' ').trim();
+  // eslint-disable-next-line no-control-regex
+  if (t.length < 1 || t.length > CUSTOM_TEXT_MAX || /[\u0000-\u001f]/.test(t)) return null;
+  if (/(https?:|www\.|\.(com|in|org|net|co)\b|@)/i.test(t)) return null;
+  if (/\d[\d\s-]{7,}\d/.test(t)) return null; // phone-number-like
+  return t;
+}
 
 export interface Sticker {
   id: string;
@@ -95,14 +159,6 @@ export const STICKERS: Sticker[] = [
 export const EVENT_CHEERS: Sticker[] = [{ id: 'cheer-cant-wait', label: "Can't wait!" }];
 
 export const THANK_YOU_STICKER_ID = 'thank-you-santa';
-
-export function findQuestion(questionId: string): ChatQuestion | undefined {
-  return CHAT_QUESTIONS.find((x) => x.id === questionId);
-}
-
-export function answerBelongsToQuestion(questionId: string, answerId: string): boolean {
-  return !!findQuestion(questionId)?.answers.some((a) => a.id === answerId);
-}
 
 export function isStickerId(id: string): boolean {
   return STICKERS.some((s) => s.id === id);

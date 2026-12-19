@@ -181,7 +181,8 @@ interface Constants {
   cities: Array<{ name: string; state: string }>;
   otherCity: string;
   states: string[];
-  chatQuestions: Array<Named & { answers: Named[] }>;
+  quickChatGroups: Array<{ id: string; label: string; chats: Named[] }>;
+  emojis: Array<{ id: string; label: string; emoji: string }>;
   stickers: Named[];
   eventCheers: Named[];
   reactions: Array<{ id: string; label: string; emoji: string }>;
@@ -577,7 +578,7 @@ function buildMatch(c: Constants): void {
 /* ---- chats: dropdowns only, never a text box ---- */
 
 function buildChats(c: Constants): void {
-  const box = section('Chats (fixed questions, answers and stickers only)');
+  const box = section('Chats (quick chats, emojis and stickers)');
   select(box, 'thread', 'Thread', [
     ['to-my-receiver', 'to-my-receiver (I am the Santa)'],
     ['to-my-santa', 'to-my-santa (I am the receiver)'],
@@ -585,20 +586,18 @@ function buildChats(c: Constants): void {
   ]);
   select(
     box,
-    'question',
-    'Question',
-    c.chatQuestions.map((q): [string, string] => [q.id, q.label]),
+    'quick',
+    'Quick chat (receiver)',
+    c.quickChatGroups.flatMap((g) => g.chats.map((q): [string, string] => [q.id, q.label])),
   );
-  const answerSelect = select(box, 'answer', 'Answer', []);
+  select(
+    box,
+    'emoji',
+    'Emoji (Santa)',
+    c.emojis.map((e): [string, string] => [e.id, e.emoji + ' ' + e.label]),
+  );
   const stickerSelect = select(box, 'sticker', 'Sticker', []);
 
-  const refreshAnswers = () => {
-    const q = c.chatQuestions.find((x) => x.id === get('question'));
-    fillSelect(
-      answerSelect,
-      (q?.answers ?? []).map((a): [string, string] => [a.id, a.label]),
-    );
-  };
   const refreshStickers = () => {
     const all = get('thread') === 'event' ? [...c.stickers, ...c.eventCheers] : c.stickers;
     fillSelect(
@@ -606,9 +605,7 @@ function buildChats(c: Constants): void {
       all.map((s): [string, string] => [s.id, s.label]),
     );
   };
-  fields.get('question')!.addEventListener('change', refreshAnswers);
   fields.get('thread')!.addEventListener('change', refreshStickers);
-  refreshAnswers();
   refreshStickers();
 
   const thread = () => get('thread') as ThreadName;
@@ -616,10 +613,8 @@ function buildChats(c: Constants): void {
   action(box, 'list-messages', 'List messages in this thread', () =>
     api.messages(eventId(), thread()),
   );
-  action(box, 'send-question', 'Send the question', () => send({ questionId: get('question') }));
-  action(box, 'send-answer', 'Send the answer', () =>
-    send({ questionId: get('question'), answerId: get('answer') }),
-  );
+  action(box, 'send-emoji', 'Send the emoji', () => send({ emojiId: get('emoji') }));
+  action(box, 'send-quick', 'Send the quick chat', () => send({ quickId: get('quick') }));
   action(box, 'send-sticker', 'Send the sticker', () => send({ stickerId: get('sticker') }));
 }
 

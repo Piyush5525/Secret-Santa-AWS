@@ -1,5 +1,5 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
-import type { ChatQuestion, City, Sticker } from '@sss/shared';
+import type { ChatEmoji, City, QuickChatGroup, Sticker } from '@sss/shared';
 import { createApi, type ApiResult } from './apiClient';
 import { useSession } from '../stores/session';
 
@@ -91,7 +91,8 @@ export interface Constants {
   cities: City[];
   otherCity: string;
   states: string[];
-  chatQuestions: ChatQuestion[];
+  quickChatGroups: QuickChatGroup[];
+  emojis: ChatEmoji[];
   stickers: Sticker[];
   eventCheers: Sticker[];
 }
@@ -116,6 +117,7 @@ export const keys = {
   suggestions: (id: string) => ['event', id, 'suggestions'] as const,
   members: (id: string) => ['event', id, 'members'] as const,
   stats: (id: string) => ['event', id, 'stats'] as const,
+  orgMatches: (id: string) => ['event', id, 'org-matches'] as const,
   rules: (id: string) => ['event', id, 'rules'] as const,
   messages: (id: string, thread: string) => ['event', id, 'thread', thread] as const,
   notifications: ['me', 'notifications'] as const,

@@ -27,11 +27,14 @@ import { listNotifications } from './handlers/listNotifications';
 import { listRules } from './handlers/listRules';
 import { opsAdvanceOrder } from './handlers/opsAdvanceOrder';
 import { opsListOrders } from './handlers/opsListOrders';
+import { organizerMatches } from './handlers/organizerMatches';
 import { organizerMembers } from './handlers/organizerMembers';
 import { organizerStats } from './handlers/organizerStats';
 import { placeOrder } from './handlers/placeOrder';
 import { postMessage } from './handlers/postMessage';
 import { postReaction } from './handlers/postReaction';
+import { postReview } from './handlers/postReview';
+import { putOrderLink } from './handlers/putOrderLink';
 import { putProfile } from './handlers/putProfile';
 import { putWishlist } from './handlers/putWishlist';
 import { readNotifications } from './handlers/readNotifications';
@@ -61,6 +64,7 @@ function routes(ctx: Context): Route[] {
     { method: 'PUT', pattern: '/events/:id/me/wishlist', handler: putWishlist },
     { method: 'GET', pattern: '/events/:id/organizer/members', handler: organizerMembers },
     { method: 'GET', pattern: '/events/:id/organizer/stats', handler: organizerStats },
+    { method: 'GET', pattern: '/events/:id/organizer/matches', handler: organizerMatches },
     { method: 'GET', pattern: '/events/:id/rules', handler: listRules },
     { method: 'POST', pattern: '/events/:id/rules', handler: addRule },
     { method: 'DELETE', pattern: '/events/:id/rules/:ruleId', handler: deleteRule },
@@ -72,6 +76,8 @@ function routes(ctx: Context): Route[] {
     { method: 'POST', pattern: '/events/:id/me/order', handler: placeOrder },
     { method: 'GET', pattern: '/events/:id/me/incoming', handler: getIncoming },
     { method: 'POST', pattern: '/events/:id/me/incoming/reaction', handler: postReaction },
+    { method: 'PUT', pattern: '/events/:id/me/order/link', handler: putOrderLink },
+    { method: 'POST', pattern: '/events/:id/me/incoming/review', handler: postReview },
     { method: 'POST', pattern: '/events/:id/me/leave', handler: leaveEvent },
     { method: 'GET', pattern: '/events/:id/threads/:thread/messages', handler: listMessages },
     { method: 'POST', pattern: '/events/:id/threads/:thread/messages', handler: postMessage },

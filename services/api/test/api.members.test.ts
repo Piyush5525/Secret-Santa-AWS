@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cyclesOf } from '@sss/core';
-import { CHAT_QUESTIONS, EVENT_CHEERS, STICKERS } from '@sss/shared';
+import { CHAT_EMOJIS, EVENT_CHEERS, QUICK_CHATS, STICKERS } from '@sss/shared';
 import { createTestApi, type TestApi, type TestUser } from './harness';
 
 let api: TestApi;
@@ -9,8 +9,8 @@ beforeAll(async () => {
 });
 afterAll(() => api.cleanup());
 
-const q = CHAT_QUESTIONS[0]!;
-const otherQ = CHAT_QUESTIONS[1]!;
+const quick = QUICK_CHATS[0]!.id;
+const emoji = CHAT_EMOJIS[0]!.id;
 
 async function firstAllowedProduct(eventId: string, user: TestUser): Promise<string> {
   const res = await api.call('GET', `/events/${eventId}/me/catalog`, { token: user.token });
@@ -341,55 +341,59 @@ describe('POST /events/:id/me/leave', () => {
 });
 
 describe('chat: GET/POST /events/:id/threads/:thread/messages', () => {
-  it('a Santa asks, the receiver answers, and nobody learns who is who', async () => {
+  it('the receiver sends quick chats and text, the Santa reacts, and nobody learns who is who', async () => {
     const ev = await api.drawnEvent(4);
     const rel = await relations(ev.eventId, ev.users);
     const santa = ev.users[1]!;
     const receiver = rel.receiverOf(santa);
     const base = `/events/${ev.eventId}/threads`;
 
-    const asked = await api.call('POST', `${base}/to-my-receiver/messages`, {
+    const said = await api.call('POST', `${base}/to-my-santa/messages`, {
+      token: receiver.token,
+      body: { quickId: quick },
+    });
+    expect(said.status).toBe(201);
+    expect(said.body).toMatchObject({ fromRole: 'RECEIVER', quickId: quick });
+    expect(Object.keys(said.body).sort()).toEqual(['date', 'fromRole', 'msgId', 'quickId']);
+    expect(said.body.date).toMatch(/^\d{4}-\d{2}-\d{2}$/); // the day only, never a time
+
+    const typed = await api.call('POST', `${base}/to-my-santa/messages`, {
+      token: receiver.token,
+      body: { text: 'Anything with space themes!' },
+    });
+    expect(typed.status).toBe(201);
+
+    const seen = await api.call('GET', `${base}/to-my-receiver/messages`, { token: santa.token });
+    expect(seen.body.messages).toHaveLength(2);
+    const target = seen.body.messages[0].msgId;
+
+    const react = await api.call('POST', `${base}/to-my-receiver/messages`, {
       token: santa.token,
-      body: { questionId: q.id },
+      body: { emojiId: emoji, replyTo: target },
     });
-    expect(asked.status).toBe(201);
-    expect(asked.body).toMatchObject({ fromRole: 'SANTA', questionId: q.id });
-    expect(Object.keys(asked.body).sort()).toEqual(['date', 'fromRole', 'msgId', 'questionId']);
-    expect(asked.body.date).toMatch(/^\d{4}-\d{2}-\d{2}$/); // the day only, never a time
-
-    const seen = await api.call('GET', `${base}/to-my-santa/messages`, { token: receiver.token });
-    expect(seen.body.messages).toHaveLength(1);
-    expect(seen.body.messages[0]).toMatchObject({ fromRole: 'SANTA', questionId: q.id });
-
-    const answerId = q.answers[2]!.id;
-    const answered = await api.call('POST', `${base}/to-my-santa/messages`, {
-      token: receiver.token,
-      body: { questionId: q.id, answerId },
-    });
-    expect(answered.status).toBe(201);
-    expect(answered.body.fromRole).toBe('RECEIVER');
-    const sticker = await api.call('POST', `${base}/to-my-santa/messages`, {
-      token: receiver.token,
+    expect(react.status).toBe(201);
+    expect(react.body).toMatchObject({ fromRole: 'SANTA', emojiId: emoji, replyTo: target });
+    const sticker = await api.call('POST', `${base}/to-my-receiver/messages`, {
+      token: santa.token,
       body: { stickerId: 'thank-you-santa' },
     });
     expect(sticker.status).toBe(201);
 
-    const back = await api.call('GET', `${base}/to-my-receiver/messages`, { token: santa.token });
+    const back = await api.call('GET', `${base}/to-my-santa/messages`, { token: receiver.token });
     expect(back.body.messages.map((m: { fromRole: string }) => m.fromRole)).toEqual([
+      'RECEIVER',
+      'RECEIVER',
       'SANTA',
-      'RECEIVER',
-      'RECEIVER',
+      'SANTA',
     ]);
-    // No ids of people anywhere in a private thread
     for (const u of ev.users) {
       expect(back.raw).not.toContain(u.memberId ?? 'x-no-id');
       expect(back.raw).not.toContain(u.nickname!);
       expect(back.raw).not.toContain(u.email);
     }
-    expect(seen.raw).not.toContain(santa.nickname!);
   });
 
-  it('rejects free text, wrong roles, unasked answers and unknown ids with INVALID_MESSAGE', async () => {
+  it('rejects wrong roles, bad reactions, links in text and unknown ids with INVALID_MESSAGE', async () => {
     const ev = await api.drawnEvent(3);
     const rel = await relations(ev.eventId, ev.users);
     const santa = ev.users[1]!;
@@ -403,33 +407,29 @@ describe('chat: GET/POST /events/:id/threads/:thread/messages', () => {
       expect(res.body.error.code).toBe('INVALID_MESSAGE');
     };
 
-    await invalid(post('to-my-receiver', santa, { text: 'hello there' }));
-    await invalid(post('to-my-receiver', santa, { questionId: q.id, text: 'hi' }));
+    await invalid(post('to-my-receiver', santa, { text: 'hello there' })); // Santa cannot type
+    await invalid(post('to-my-receiver', santa, { quickId: quick })); // Santa cannot use quick chats
     await invalid(post('to-my-receiver', santa, {}));
-    await invalid(post('to-my-receiver', santa, { questionId: 'q-made-up' }));
-    await invalid(post('to-my-receiver', santa, { stickerId: 'not-a-sticker' }));
+    await invalid(post('to-my-receiver', santa, { emojiId: 'not-an-emoji' }));
     await invalid(post('to-my-receiver', santa, { stickerId: EVENT_CHEERS[0]!.id })); // cheers are event-only
-    await invalid(post('to-my-receiver', santa, { questionId: q.id, answerId: q.answers[0]!.id })); // Santa cannot answer
     await invalid(post('to-my-receiver', santa, { fromRole: 'RECEIVER', stickerId: 'heart' }));
-    await invalid(post('to-my-receiver', santa, { stickerId: 'heart', senderId: 'abc' }));
-    await invalid(post('to-my-santa', receiver, { questionId: q.id })); // receiver cannot ask
-    await invalid(post('to-my-santa', receiver, { questionId: q.id, answerId: q.answers[0]!.id })); // not asked yet
-    await post('to-my-receiver', santa, { questionId: q.id });
-    await invalid(
-      post('to-my-santa', receiver, { questionId: otherQ.id, answerId: otherQ.answers[0]!.id }),
-    ); // different question
-    await invalid(
-      post('to-my-santa', receiver, { questionId: q.id, answerId: otherQ.answers[0]!.id }),
-    ); // answer of another question
-    expect(
-      (await post('to-my-santa', receiver, { questionId: q.id, answerId: q.answers[0]!.id }))
-        .status,
-    ).toBe(201);
+    await invalid(post('to-my-receiver', santa, { emojiId: emoji, replyTo: 'no-such-message' })); // nothing to react to
+    await invalid(post('to-my-santa', receiver, { emojiId: emoji })); // receiver cannot send emojis
+    await invalid(post('to-my-santa', receiver, { stickerId: STICKERS[0]!.id }));
+    await invalid(post('to-my-santa', receiver, { text: 'mail me a@b.com' }));
+    await invalid(post('to-my-santa', receiver, { text: 'x'.repeat(101) }));
+    await invalid(post('to-my-santa', receiver, { quickId: 'like:made-up' }));
+    expect((await post('to-my-santa', receiver, { quickId: quick })).status).toBe(201);
+
+    // A Santa cannot "react" to their own message: replyTo must be a receiver message.
+    const mine = await post('to-my-receiver', santa, { emojiId: emoji });
+    expect(mine.status).toBe(201);
+    await invalid(post('to-my-receiver', santa, { emojiId: emoji, replyTo: mine.body.msgId }));
 
     const history = await api.call('GET', `${base}/to-my-receiver/messages`, {
       token: santa.token,
     });
-    expect(history.body.messages).toHaveLength(2); // nothing rejected was stored
+    expect(history.body.messages).toHaveLength(2); // the receiver's quick chat + the Santa's emoji
   });
 
   it('the event chat takes stickers and cheers only, shown under nicknames', async () => {
@@ -449,7 +449,7 @@ describe('chat: GET/POST /events/:id/threads/:thread/messages', () => {
       ).status,
     ).toBe(201);
     expect(
-      (await api.call('POST', path, { token: u.token, body: { questionId: q.id } })).body.error
+      (await api.call('POST', path, { token: u.token, body: { quickId: quick } })).body.error
         .code,
     ).toBe('INVALID_MESSAGE');
 

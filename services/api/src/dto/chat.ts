@@ -14,9 +14,11 @@ export const dayOf = (iso: string): string => todayInIndia(new Date(iso));
  */
 export function toMessageDto(m: MessageRecord): MessageDto {
   const dto: MessageDto = { msgId: m.msgId, date: dayOf(m.at), fromRole: m.fromRole };
-  if (m.questionId !== undefined) dto.questionId = m.questionId;
-  if (m.answerId !== undefined) dto.answerId = m.answerId;
   if (m.stickerId !== undefined) dto.stickerId = m.stickerId;
+  if (m.emojiId !== undefined) dto.emojiId = m.emojiId;
+  if (m.replyTo !== undefined) dto.replyTo = m.replyTo;
+  if (m.quickId !== undefined) dto.quickId = m.quickId;
+  if (m.text !== undefined) dto.text = m.text;
   return dto;
 }
 

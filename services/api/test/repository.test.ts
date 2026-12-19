@@ -341,11 +341,11 @@ describe('chat and notifications', () => {
       ...over,
     });
     await repo().addMessage(msg('b', '2026-12-02T10:00:00.000Z', { stickerId: 'heart' }));
-    await repo().addMessage(msg('a', '2026-12-01T10:00:00.000Z', { questionId: 'q-colour' }));
+    await repo().addMessage(msg('a', '2026-12-01T10:00:00.000Z', { emojiId: 'heart' }));
     await repo().addMessage({ ...msg('c', '2026-12-03T10:00:00.000Z'), threadId: 'other-thread' });
     const list = await repo().listMessages(t);
     expect(list.map((m) => m.msgId)).toEqual(['a', 'b']);
-    expect(list[0]).toEqual(msg('a', '2026-12-01T10:00:00.000Z', { questionId: 'q-colour' }));
+    expect(list[0]).toEqual(msg('a', '2026-12-01T10:00:00.000Z', { emojiId: 'heart' }));
   });
 
   it('lists notifications newest first and marks them read', async () => {

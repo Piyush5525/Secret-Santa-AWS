@@ -211,3 +211,44 @@ export function validateReaction(input: unknown): string {
   }
   return b.reactionId as string;
 }
+
+/* ------------------------- amazon link and review ------------------------- */
+
+const AMAZON_HOST = /^(www\.|smile\.|m\.)?(amazon\.[a-z]{2,3}(\.[a-z]{2})?|amzn\.(in|to|com|eu|asia)|a\.co)$/i;
+
+/** An https link to Amazon (any country site or a short link), up to 300 characters, or null. */
+export function normalizeAmazonUrl(value: unknown): string | null {
+  const t = text(value, 10, 300);
+  if (t === null) return null;
+  let url: URL;
+  try {
+    url = new URL(t);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password) return null;
+  if (!AMAZON_HOST.test(url.hostname)) return null;
+  return url.toString();
+}
+
+/** Body of PUT /events/:id/me/order/link: { amazonUrl: string | null } (null removes the link). */
+export function validateAmazonLink(input: unknown): string | null {
+  const body = asObject(input);
+  if (body.amazonUrl === null) return null;
+  const url = normalizeAmazonUrl(body.amazonUrl);
+  if (url === null) reject({ amazonUrl: 'Paste a link from Amazon (https://...).' });
+  return url;
+}
+
+/** Body of POST .../incoming/review: { rating: 1-5, text?: up to 200 characters }. */
+export function validateReview(input: unknown): { rating: number; text?: string } {
+  const body = asObject(input);
+  const rating = body.rating;
+  if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+    reject({ rating: 'Choose 1 to 5 stars.' });
+  }
+  if (body.text === undefined || body.text === '') return { rating };
+  const t = text(body.text, 1, 200);
+  if (t === null) reject({ text: 'Keep the review under 200 characters.' });
+  return { rating, text: t };
+}

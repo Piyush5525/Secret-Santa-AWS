@@ -26,6 +26,7 @@ export type ConflictReason =
   | 'ALREADY_ORDERED'
   | 'STATUS_CHANGED'
   | 'ALREADY_REACTED'
+  | 'ALREADY_REVIEWED'
   | 'NOT_FOUND';
 
 export class RepoConflict extends Error {
@@ -164,6 +165,18 @@ export interface Repository {
     reaction: { reactionId: string; at: string },
     notifications: NotificationRecord[],
   ): Promise<void>;
+
+  /**
+   * Saves the receiver's review on a DELIVERED order, once only, plus notifications.
+   * STATUS_CHANGED if the order is not DELIVERED; ALREADY_REVIEWED if a review is already set.
+   */
+  setOrderReview(
+    orderId: string,
+    review: { rating: number; text?: string; at: string },
+    notifications: NotificationRecord[],
+  ): Promise<void>;
+  /** Sets (or, with null, removes) the Santa's Amazon link on an order that is not cancelled. */
+  setOrderLink(orderId: string, amazonUrl: string | null): Promise<void>;
 
   /* Chat */
   addMessage(message: MessageRecord): Promise<void>;

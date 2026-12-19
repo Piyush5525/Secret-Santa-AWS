@@ -91,6 +91,10 @@ export interface OrderRecord {
   createdAt: string;
   /** The receiver's unboxing reaction (a REACTIONS id), set once after DELIVERED. */
   reaction?: { reactionId: string; at: string };
+  /** The Santa's own Amazon link for this gift (a reference for them and the organizer). */
+  amazonUrl?: string;
+  /** The receiver's review of the gift, set once after DELIVERED. */
+  review?: { rating: number; text?: string; at: string };
 }
 
 /**
@@ -107,9 +111,14 @@ export interface MessageRecord {
   msgId: string;
   at: string; // ISO time
   fromRole: MessageRole | string; // SANTA / RECEIVER, or a nickname in the event thread
-  questionId?: string;
-  answerId?: string;
   stickerId?: string;
+  /** An emoji from CHAT_EMOJIS, alone or (with replyTo) as a reaction to one message. */
+  emojiId?: string;
+  replyTo?: string;
+  /** A receiver's quick chat from QUICK_CHATS. */
+  quickId?: string;
+  /** A receiver's short custom line (validateCustomText). */
+  text?: string;
 }
 
 export type NotificationType =
@@ -121,7 +130,8 @@ export type NotificationType =
   | 'COUNTDOWN'
   | 'MATCH_CHANGED'
   | 'ORDER_UPDATE'
-  | 'GIFT_REACTION';
+  | 'GIFT_REACTION'
+  | 'GIFT_REVIEW';
 
 export interface NotificationRecord {
   memberId: string;
@@ -246,9 +256,53 @@ export interface MatchDto {
     orderId: string;
     status: OrderStatus;
     product: ProductDto;
+    /** The Santa's own Amazon link for this gift, if they added one. */
+    amazonUrl?: string;
+    /** Every step so far, with its day (India time), oldest first. */
+    tracker: TrackerStepDto[];
     /** How the receiver reacted after unboxing, once they have. No date, nothing else. */
     reaction?: ReactionDto;
+    /** The receiver's review, once they have written one. Anonymous: stars and words only. */
+    review?: ReviewDto;
   };
+}
+
+export interface TrackerStepDto {
+  status: OrderStatus;
+  /** YYYY-MM-DD, India time. */
+  date: string;
+}
+
+export interface ReviewDto {
+  /** 1 to 5 stars. */
+  rating: number;
+  text?: string;
+}
+
+/** One row of the organizer's "who gives to whom" view. Real names; the organizer only. */
+export interface OrganizerMatchDto {
+  giverName: string;
+  receiverName: string;
+  /** Absent until the Santa has ordered. */
+  order?: {
+    orderId: string;
+    status: OrderStatus;
+    product: ProductDto;
+    amazonUrl?: string;
+    tracker: TrackerStepDto[];
+    /** The day it was delivered, once it has been. */
+    deliveredOn?: string;
+    reaction?: ReactionDto;
+    review?: ReviewDto;
+  };
+}
+
+export interface OrganizerMatchesDto {
+  /** The gift day and budget of the event, for context next to each match. */
+  giftDay: string;
+  orderBy: string | null;
+  budgetInr: number;
+  matches: OrganizerMatchDto[];
 }
 
 /** An unboxing reaction as shown to the Santa (or back to the receiver who sent it). */
@@ -270,6 +324,8 @@ export interface IncomingDto {
   product?: ProductDto; // only when DELIVERED
   /** The reaction this receiver sent, if any (only possible once DELIVERED). */
   myReaction?: ReactionDto;
+  /** The review this receiver wrote, if any (only possible once DELIVERED). */
+  myReview?: ReviewDto;
 }
 
 /** Chat messages carry the day they were sent, never the time (see NotificationDto). */
@@ -278,9 +334,11 @@ export interface MessageDto {
   /** YYYY-MM-DD, India time. */
   date: string;
   fromRole: string;
-  questionId?: string;
-  answerId?: string;
   stickerId?: string;
+  emojiId?: string;
+  replyTo?: string;
+  quickId?: string;
+  text?: string;
 }
 
 export interface NotificationDto {

@@ -288,6 +288,33 @@ const ENDPOINTS: EndpointDoc[] = [
     ],
   },
   {
+    key: 'POST /events/:id/me/incoming/review',
+    section: 'My match and gifts',
+    who: 'member',
+    summary:
+      'Review of a delivered gift: `{ rating: 1-5, text?: up to 200 characters }`. My Santa is notified and sees it on `GET /events/:id/me/match` as `myOrder.review`.',
+    notes: [
+      'Once per gift (`ALREADY_REVIEWED`), and only after delivery (`NOT_DELIVERED`).',
+      'Returns my incoming-gift view with `myReview`. Stars and words only: nothing about the Santa.',
+    ],
+  },
+  {
+    key: 'PUT /events/:id/me/order/link',
+    section: 'My match and gifts',
+    who: 'member',
+    summary:
+      'The Santa attaches an Amazon link to the gift they ordered: `{ amazonUrl }`, or `{ amazonUrl: null }` to remove it. Only amazon.* / amzn.* https links are accepted.',
+    notes: ['The link also appears on `myOrder.amazonUrl` and in the organizer\'s matches view.'],
+  },
+  {
+    key: 'GET /events/:id/organizer/matches',
+    section: 'Organizer',
+    who: 'organizer',
+    summary:
+      'Every match with real names, the gift chosen (title, price), its order tracker, delivery day, and any reaction or review. Empty before the draw.',
+    notes: ['Organizer only; everyone else gets `FORBIDDEN`.'],
+  },
+  {
     key: 'POST /events/:id/me/leave',
     section: 'My match and gifts',
     who: 'member',
@@ -317,9 +344,9 @@ const ENDPOINTS: EndpointDoc[] = [
     section: 'Chat',
     who: 'member',
     summary:
-      'Sends a message. There is no free text: send exactly one of `{ questionId }`, `{ questionId, answerId }` or `{ stickerId }`, using ids from `GET /constants`.',
+      'Sends one message. A Santa sends `{ stickerId }`, `{ emojiId }` or a reaction `{ emojiId, replyTo }`; a receiver sends a pre-made `{ quickId }` or a short custom `{ text }` (up to 100 characters, no links, emails or phone numbers). Ids come from `GET /constants`.',
     notes: [
-      'A Santa (`to-my-receiver`) can ask questions and send stickers. A receiver (`to-my-santa`) can answer questions that were asked in that chat, and send stickers. The event chat takes stickers and the "Can\'t wait!" cheer.',
+      'A Santa (`to-my-receiver`) can only send stickers, emojis and reactions (`replyTo` must be one of the receiver\'s messages in that chat). A receiver (`to-my-santa`) sends quick chats and short text, never emojis or stickers. The event chat takes stickers and the "Can\'t wait!" cheer.',
       'Anything else is `400 INVALID_MESSAGE`.',
     ],
   },
@@ -420,6 +447,7 @@ const ERROR_MEANING: Record<ErrorCode, string> = {
   INTERNAL_ERROR: 'Something went wrong on the server.',
   NOT_DELIVERED: 'Your gift has not been delivered yet, so you cannot react to it.',
   ALREADY_REACTED: 'You have already reacted to this gift (one reaction per gift).',
+  ALREADY_REVIEWED: 'You have already reviewed this gift (one review per gift).',
 };
 
 /* -------------------------------- recording the story -------------------------------- */
@@ -872,6 +900,14 @@ async function playStory(): Promise<Map<string, Example[]>> {
       { productId: firstProduct },
     );
     await show(
+      'PUT /events/:id/me/order/link',
+      'The Santa attaches an Amazon link to the gift',
+      riya,
+      'PUT',
+      `/events/${eventId}/me/order/link`,
+      { amazonUrl: 'https://www.amazon.in/dp/B0EXAMPLE1' },
+    );
+    await show(
       'POST /events/:id/me/order',
       'A second order',
       riya,
@@ -1037,6 +1073,14 @@ async function playStory(): Promise<Map<string, Example[]>> {
       { reactionId: 'big-hug' },
     );
     await show(
+      'POST /events/:id/me/incoming/review',
+      'The receiver reviews the gift',
+      riyasReceiver,
+      'POST',
+      `/events/${eventId}/me/incoming/review`,
+      { rating: 5, text: 'Perfect, thank you!' },
+    );
+    await show(
       'GET /events/:id/me/match',
       'The Santa sees the reaction on their order',
       riya,
@@ -1064,6 +1108,14 @@ async function playStory(): Promise<Map<string, Example[]>> {
       riya,
       'GET',
       `/events/${eventId}/organizer/stats`,
+    );
+
+    await show(
+      'GET /events/:id/organizer/matches',
+      'The organizer sees every match, gift, tracker and review',
+      riya,
+      'GET',
+      `/events/${eventId}/organizer/matches`,
     );
 
     /* ---- leaving ---- */

@@ -614,6 +614,55 @@ export class DynamoRepository implements Repository {
     ]);
   }
 
+  async setOrderReview(
+    orderId: string,
+    review: { rating: number; text?: string; at: string },
+    notifications: NotificationRecord[],
+  ): Promise<void> {
+    const order = await this.getOrder(orderId);
+    if (!order) throw new RepoConflict('NOT_FOUND');
+    if (order.status !== 'DELIVERED') throw new RepoConflict('STATUS_CHANGED');
+    await transact(this.doc, [
+      {
+        item: {
+          Update: {
+            TableName: this.table,
+            Key: keys.order(orderId),
+            UpdateExpression: 'SET review = :r',
+            ConditionExpression: '#s = :delivered AND attribute_not_exists(review)',
+            ExpressionAttributeNames: { '#s': 'status' },
+            ExpressionAttributeValues: { ':r': review, ':delivered': 'DELIVERED' },
+          },
+        },
+        conflict: 'ALREADY_REVIEWED',
+      },
+      ...notifications.map((n) => this.notificationOp(n)),
+    ]);
+  }
+
+  async setOrderLink(orderId: string, amazonUrl: string | null): Promise<void> {
+    try {
+      await this.doc.send(
+        new UpdateCommand({
+          TableName: this.table,
+          Key: keys.order(orderId),
+          UpdateExpression: amazonUrl === null ? 'REMOVE amazonUrl' : 'SET amazonUrl = :u',
+          ConditionExpression: 'attribute_exists(PK) AND #s <> :cancelled',
+          ExpressionAttributeNames: { '#s': 'status' },
+          ExpressionAttributeValues: {
+            ...(amazonUrl === null ? {} : { ':u': amazonUrl }),
+            ':cancelled': 'CANCELLED',
+          },
+        }),
+      );
+    } catch (err) {
+      if (err instanceof Error && err.name === 'ConditionalCheckFailedException') {
+        throw new RepoConflict('STATUS_CHANGED');
+      }
+      throw err;
+    }
+  }
+
   /**
    * Moves an order to a new status (and appends to its history) only if it is currently in one of
    * `allowedFrom`. A cancelled order also frees its giver and receiver lookups so a new order

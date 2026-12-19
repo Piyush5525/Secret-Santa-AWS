@@ -14,7 +14,9 @@ export type MessageKind =
   | 'ORDER_DELIVERED'
   | 'GIFT_SHIPPED'
   // Sent to a Santa when their receiver reacts to the unboxed gift:
-  | 'GIFT_REACTION';
+  | 'GIFT_REACTION'
+  // Sent to a Santa when their receiver reviews the gift:
+  | 'GIFT_REVIEW';
 
 export interface MessageContext {
   /** Days until gift day, for COUNTDOWN. */

@@ -50,6 +50,7 @@ For the frontend developer. Base URL locally: `http://localhost:4000`. Everythin
 | 500 | `INTERNAL_ERROR` | Something went wrong on the server. |
 | 409 | `NOT_DELIVERED` | Your gift has not been delivered yet, so you cannot react to it. |
 | 409 | `ALREADY_REACTED` | You have already reacted to this gift (one reaction per gift). |
+| 409 | `ALREADY_REVIEWED` | You have already reviewed this gift (one review per gift). |
 
 ### A typical flow
 
@@ -85,12 +86,15 @@ For the frontend developer. Base URL locally: `http://localhost:4000`. Everythin
 | `POST /events/:id/draw/check` | organizer |
 | `POST /events/:id/draw` | organizer |
 | `POST /events/:id/draw/reset` | organizer (local development only) |
+| `GET /events/:id/organizer/matches` | organizer |
 | `GET /events/:id/me/match` | member |
 | `GET /events/:id/me/catalog` | member |
 | `GET /events/:id/me/suggestions` | member |
 | `POST /events/:id/me/order` | member |
 | `GET /events/:id/me/incoming` | member |
 | `POST /events/:id/me/incoming/reaction` | member |
+| `POST /events/:id/me/incoming/review` | member |
+| `PUT /events/:id/me/order/link` | member |
 | `POST /events/:id/me/leave` | member |
 | `GET /events/:id/threads/:thread/messages` | member |
 | `POST /events/:id/threads/:thread/messages` | member |
@@ -280,39 +284,51 @@ Response `200 OK`:
     "Arunachal Pradesh",
     "... 34 more"
   ],
-  "chatQuestions": [
+  "quickChatGroups": [
     {
-      "id": "q-colour",
-      "label": "Favourite colour?",
-      "answers": [
+      "id": "like",
+      "label": "I like",
+      "emoji": "💛",
+      "chats": [
         {
-          "id": "q-colour:red",
-          "label": "Red"
+          "id": "like:i-love-books",
+          "label": "I love books"
         },
         {
-          "id": "q-colour:blue",
-          "label": "Blue"
+          "id": "like:i-love-gadgets",
+          "label": "I love gadgets"
         },
-        "... 5 more"
+        "... 6 more"
       ]
     },
     {
-      "id": "q-size",
-      "label": "Big or small gift?",
-      "answers": [
+      "id": "avoid",
+      "label": "Please no",
+      "emoji": "🚫",
+      "chats": [
         {
-          "id": "q-size:big",
-          "label": "Big"
+          "id": "avoid:no-clothes-please",
+          "label": "No clothes please"
         },
         {
-          "id": "q-size:small",
-          "label": "Small"
+          "id": "avoid:no-food-please",
+          "label": "No food please"
         },
-        {
-          "id": "q-size:surprise-me",
-          "label": "Surprise me!"
-        }
+        "... 3 more"
       ]
+    },
+    "... 3 more"
+  ],
+  "emojis": [
+    {
+      "id": "heart",
+      "emoji": "❤️",
+      "label": "Heart"
+    },
+    {
+      "id": "joy",
+      "emoji": "😂",
+      "label": "Laughing"
     },
     "... 10 more"
   ],
@@ -906,7 +922,7 @@ Response `200 OK`:
 **Afterwards, the organizer sees who left (by real name)** (as Riya (the organizer))
 
 ```http
-GET /events/9344e69f-bcfc-44c1-8806-fad9d485737e/organizer/members HTTP/1.1
+GET /events/be7f2d1b-d4b8-41b2-86de-9cb1769a3620/organizer/members HTTP/1.1
 Authorization: Bearer <token>
 ```
 
@@ -916,13 +932,13 @@ Response `200 OK`:
 {
   "members": [
     {
-      "memberId": "563536ca-a54d-4f84-aab4-65dd17630649",
+      "memberId": "701fd7b2-1ef3-43c1-87bb-0e3e07559ba9",
       "realName": "Arjun Nair",
       "profileDone": true,
       "status": "LEFT"
     },
     {
-      "memberId": "1952b701-fd7b-41ef-9d3c-1c7bb0e3e075",
+      "memberId": "4c1f806f-ad9d-4857-a7e3-5f6bf7f943ce",
       "realName": "Kabir Mehta",
       "profileDone": true,
       "status": "ACTIVE"
@@ -1300,6 +1316,92 @@ Response `200 OK`:
 }
 ```
 
+### `GET /events/:id/organizer/matches`
+
+**Who:** organizer
+
+Every match with real names, the gift chosen (title, price), its order tracker, delivery day, and any reaction or review. Empty before the draw.
+
+- Organizer only; everyone else gets `FORBIDDEN`.
+
+**The organizer sees every match, gift, tracker and review** (as Riya (the organizer))
+
+```http
+GET /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/organizer/matches HTTP/1.1
+Authorization: Bearer <token>
+```
+
+Response `200 OK`:
+
+```json
+{
+  "giftDay": "2026-12-25",
+  "orderBy": "2026-12-18",
+  "budgetInr": 1000,
+  "matches": [
+    {
+      "giverName": "Arjun Nair",
+      "receiverName": "Riya Sharma",
+      "order": {
+        "orderId": "11dcabed-ff6c-4f6e-afbb-7c65f4509b32",
+        "status": "PACKED",
+        "product": {
+          "productId": "stationery-04",
+          "title": "Fountain Pen Gift Set",
+          "category": "Stationery",
+          "priceInr": 899,
+          "imageUrl": "/images/stationery-04.svg",
+          "tags": [
+            "journaling",
+            "reading"
+          ]
+        },
+        "tracker": [
+          {
+            "status": "PLACED",
+            "date": "2026-12-10"
+          },
+          {
+            "status": "PACKED",
+            "date": "2026-12-10"
+          }
+        ]
+      }
+    },
+    {
+      "giverName": "Kabir Mehta",
+      "receiverName": "Arjun Nair",
+      "order": {
+        "orderId": "ad6af531-db3f-4a8b-b99c-d62054399bc0",
+        "status": "PACKED",
+        "product": {
+          "productId": "fitness-04",
+          "title": "Skipping Rope and Grip Combo",
+          "category": "Fitness",
+          "priceInr": 899,
+          "imageUrl": "/images/fitness-04.svg",
+          "tags": [
+            "gym",
+            "football"
+          ]
+        },
+        "tracker": [
+          {
+            "status": "PLACED",
+            "date": "2026-12-10"
+          },
+          {
+            "status": "PACKED",
+            "date": "2026-12-10"
+          }
+        ]
+      }
+    },
+    "... 2 more"
+  ]
+}
+```
+
 ## My match and gifts
 
 ### `GET /events/:id/me/match`
@@ -1409,7 +1511,14 @@ Response `200 OK`:
         "gardening",
         "minimalism"
       ]
-    }
+    },
+    "tracker": [
+      {
+        "status": "PLACED",
+        "date": "2026-12-10"
+      }
+    ],
+    "amazonUrl": "https://www.amazon.in/dp/B0EXAMPLE1"
   }
 }
 ```
@@ -1459,6 +1568,22 @@ Response `200 OK`:
         "gardening",
         "minimalism"
       ]
+    },
+    "tracker": [
+      {
+        "status": "PLACED",
+        "date": "2026-12-10"
+      },
+      {
+        "status": "PACKED",
+        "date": "2026-12-10"
+      },
+      "... 2 more"
+    ],
+    "amazonUrl": "https://www.amazon.in/dp/B0EXAMPLE1",
+    "review": {
+      "rating": 5,
+      "text": "Perfect, thank you!"
     },
     "reaction": {
       "id": "loved-it",
@@ -1804,6 +1929,85 @@ Response `409 Conflict`:
 }
 ```
 
+### `POST /events/:id/me/incoming/review`
+
+**Who:** member
+
+Review of a delivered gift: `{ rating: 1-5, text?: up to 200 characters }`. My Santa is notified and sees it on `GET /events/:id/me/match` as `myOrder.review`.
+
+- Once per gift (`ALREADY_REVIEWED`), and only after delivery (`NOT_DELIVERED`).
+- Returns my incoming-gift view with `myReview`. Stars and words only: nothing about the Santa.
+
+**The receiver reviews the gift** (as Meera)
+
+```http
+POST /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/me/incoming/review HTTP/1.1
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "rating": 5,
+  "text": "Perfect, thank you!"
+}
+```
+
+Response `200 OK`:
+
+```json
+{
+  "status": "DELIVERED",
+  "date": "2026-12-10",
+  "product": {
+    "productId": "decor-04",
+    "title": "Ceramic Vase Set",
+    "category": "Home decor",
+    "priceInr": 899,
+    "imageUrl": "/images/decor-04.svg",
+    "tags": [
+      "gardening",
+      "minimalism"
+    ]
+  },
+  "myReaction": {
+    "id": "loved-it",
+    "label": "Loved it!",
+    "emoji": "😍"
+  },
+  "myReview": {
+    "rating": 5,
+    "text": "Perfect, thank you!"
+  }
+}
+```
+
+### `PUT /events/:id/me/order/link`
+
+**Who:** member
+
+The Santa attaches an Amazon link to the gift they ordered: `{ amazonUrl }`, or `{ amazonUrl: null }` to remove it. Only amazon.* / amzn.* https links are accepted.
+
+- The link also appears on `myOrder.amazonUrl` and in the organizer's matches view.
+
+**The Santa attaches an Amazon link to the gift** (as Riya (the organizer))
+
+```http
+PUT /events/232a5908-ff9b-4b30-aa68-3d1477607b4f/me/order/link HTTP/1.1
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "amazonUrl": "https://www.amazon.in/dp/B0EXAMPLE1"
+}
+```
+
+Response `200 OK`:
+
+```json
+{
+  "amazonUrl": "https://www.amazon.in/dp/B0EXAMPLE1"
+}
+```
+
 ### `POST /events/:id/me/leave`
 
 **Who:** member
@@ -1872,7 +2076,7 @@ Response `409 Conflict`:
 **A member leaves after the draw (nothing had shipped, so the loop is repaired)** (as Arjun)
 
 ```http
-POST /events/9344e69f-bcfc-44c1-8806-fad9d485737e/me/leave HTTP/1.1
+POST /events/be7f2d1b-d4b8-41b2-86de-9cb1769a3620/me/leave HTTP/1.1
 Authorization: Bearer <token>
 ```
 
@@ -1907,14 +2111,7 @@ Response `200 OK`:
 
 ```json
 {
-  "messages": [
-    {
-      "msgId": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb",
-      "date": "2026-12-10",
-      "fromRole": "SANTA",
-      "questionId": "q-colour"
-    }
-  ]
+  "messages": []
 }
 ```
 
@@ -1929,27 +2126,7 @@ Response `200 OK`:
 
 ```json
 {
-  "messages": [
-    {
-      "msgId": "1af0377f-6f94-4ab9-9bcf-84fa96277383",
-      "date": "2026-12-10",
-      "fromRole": "RECEIVER",
-      "questionId": "q-colour",
-      "answerId": "q-colour:blue"
-    },
-    {
-      "msgId": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb",
-      "date": "2026-12-10",
-      "fromRole": "SANTA",
-      "questionId": "q-colour"
-    },
-    {
-      "msgId": "f353b2cd-7bc1-44ee-ae9b-c1fb04f37772",
-      "date": "2026-12-10",
-      "fromRole": "RECEIVER",
-      "stickerId": "thank-you-santa"
-    }
-  ]
+  "messages": []
 }
 ```
 
@@ -1966,7 +2143,7 @@ Response `200 OK`:
 {
   "messages": [
     {
-      "msgId": "89608205-42ea-4bcb-b6af-5208ae80304a",
+      "msgId": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb",
       "date": "2026-12-10",
       "fromRole": "Glittery Toy",
       "stickerId": "cheer-cant-wait"
@@ -1979,9 +2156,9 @@ Response `200 OK`:
 
 **Who:** member
 
-Sends a message. There is no free text: send exactly one of `{ questionId }`, `{ questionId, answerId }` or `{ stickerId }`, using ids from `GET /constants`.
+Sends one message. A Santa sends `{ stickerId }`, `{ emojiId }` or a reaction `{ emojiId, replyTo }`; a receiver sends a pre-made `{ quickId }` or a short custom `{ text }` (up to 100 characters, no links, emails or phone numbers). Ids come from `GET /constants`.
 
-- A Santa (`to-my-receiver`) can ask questions and send stickers. A receiver (`to-my-santa`) can answer questions that were asked in that chat, and send stickers. The event chat takes stickers and the "Can't wait!" cheer.
+- A Santa (`to-my-receiver`) can only send stickers, emojis and reactions (`replyTo` must be one of the receiver's messages in that chat). A receiver (`to-my-santa`) sends quick chats and short text, never emojis or stickers. The event chat takes stickers and the "Can't wait!" cheer.
 - Anything else is `400 INVALID_MESSAGE`.
 
 **A Santa asks a question** (as Riya (the organizer))
@@ -1996,14 +2173,14 @@ Content-Type: application/json
 }
 ```
 
-Response `201 Created`:
+Response `400 Bad Request`:
 
 ```json
 {
-  "msgId": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb",
-  "date": "2026-12-10",
-  "fromRole": "SANTA",
-  "questionId": "q-colour"
+  "error": {
+    "code": "INVALID_MESSAGE",
+    "message": "That message is not allowed."
+  }
 }
 ```
 
@@ -2020,15 +2197,14 @@ Content-Type: application/json
 }
 ```
 
-Response `201 Created`:
+Response `400 Bad Request`:
 
 ```json
 {
-  "msgId": "1af0377f-6f94-4ab9-9bcf-84fa96277383",
-  "date": "2026-12-10",
-  "fromRole": "RECEIVER",
-  "questionId": "q-colour",
-  "answerId": "q-colour:blue"
+  "error": {
+    "code": "INVALID_MESSAGE",
+    "message": "That message is not allowed."
+  }
 }
 ```
 
@@ -2044,14 +2220,14 @@ Content-Type: application/json
 }
 ```
 
-Response `201 Created`:
+Response `400 Bad Request`:
 
 ```json
 {
-  "msgId": "f353b2cd-7bc1-44ee-ae9b-c1fb04f37772",
-  "date": "2026-12-10",
-  "fromRole": "RECEIVER",
-  "stickerId": "thank-you-santa"
+  "error": {
+    "code": "INVALID_MESSAGE",
+    "message": "That message is not allowed."
+  }
 }
 ```
 
@@ -2071,7 +2247,7 @@ Response `201 Created`:
 
 ```json
 {
-  "msgId": "89608205-42ea-4bcb-b6af-5208ae80304a",
+  "msgId": "1edb8f1a-9e07-49d6-a74b-c43ee6d98adb",
   "date": "2026-12-10",
   "fromRole": "Glittery Toy",
   "stickerId": "cheer-cant-wait"
@@ -2132,11 +2308,11 @@ Response `200 OK`:
       "read": false
     },
     {
-      "notifId": "638992da-356b-406f-8ea5-1e95522ff8a9",
+      "notifId": "353b2cd7-bc13-4ee5-a9bc-1fb04f37772a",
       "eventId": "232a5908-ff9b-4b30-aa68-3d1477607b4f",
       "date": "2026-12-10",
       "type": "GIFT_ON_ITS_WAY",
-      "text": "Your Secret Santa has sent something wonderful, and it is on its way to you.",
+      "text": "The elves have been busy. A present is on its way to you right now!",
       "read": false
     },
     {
