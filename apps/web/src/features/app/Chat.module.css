@@ -1,42 +1,249 @@
-.tabs {
+/* Chat list. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(7, 19, 14, 0.6);
-  border: 1px solid rgba(203, 166, 107, 0.2);
+  gap: 0.6rem;
 }
 
-.tab {
-  position: relative;
-  min-height: 40px;
-  border-radius: 999px;
-  font-size: 0.86rem;
-  font-weight: 500;
+.row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: 18px;
+  text-align: left;
+  background: rgba(13, 35, 27, 0.6);
+  border: 1px solid rgba(203, 166, 107, 0.16);
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.row:hover {
+  background: rgba(203, 166, 107, 0.08);
+  border-color: rgba(203, 166, 107, 0.4);
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  font-size: 1.65rem;
+  background: radial-gradient(circle at 30% 25%, rgba(233, 205, 148, 0.3), rgba(203, 166, 107, 0.1));
+  box-shadow: 0 0 0 2px rgba(203, 166, 107, 0.3);
+}
+
+.avatarSm {
+  width: 40px;
+  height: 40px;
+  font-size: 1.25rem;
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.rowTop,
+.rowBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.rowName {
+  font-size: 1rem;
+  color: var(--c-cream);
+}
+
+.rowDay {
+  flex: none;
+  font-size: 0.72rem;
   color: var(--c-text-muted-on-dark);
 }
 
-.tab > span:last-child {
-  position: relative;
-  z-index: 1;
-}
-
-.tabOn {
-  color: var(--c-ink);
+.rowDayNew {
+  color: var(--c-gold-bright);
   font-weight: 600;
 }
 
-.tabPill {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: var(--c-gold);
+.rowLine {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.88rem;
+  color: rgba(244, 240, 231, 0.82);
 }
 
-.blurb {
-  font-size: 0.86rem;
+.rowLineGold {
+  color: var(--c-gold-bright);
+  font-weight: 600;
+}
+
+.rowLineIdle {
+  color: var(--c-text-muted-on-dark);
+  font-style: italic;
+}
+
+.rowSub {
+  font-size: 0.72rem;
+  color: var(--c-text-muted-on-dark);
+  opacity: 0.8;
+}
+
+.dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--c-ink);
+  background: var(--c-gold-bright);
+  box-shadow: 0 0 12px rgba(233, 205, 148, 0.6);
+}
+
+.dot:empty {
+  min-width: 10px;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+}
+
+.rowArrow {
+  flex: none;
+  color: var(--c-text-muted-on-dark);
+}
+
+.privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.78rem;
   color: var(--c-text-muted-on-dark);
   text-align: center;
+}
+
+/* Top bar of an open chat. */
+.chatHead {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(203, 166, 107, 0.16);
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--c-cream);
+  transition: background 0.2s;
+}
+
+.back:hover {
+  background: rgba(244, 240, 231, 0.08);
+}
+
+.chatHeadText {
+  display: grid;
+  line-height: 1.25;
+}
+
+.chatHeadText strong {
+  font-size: 1rem;
+  color: var(--c-cream);
+}
+
+.chatHeadText small {
+  font-size: 0.76rem;
+  color: var(--c-text-muted-on-dark);
+}
+
+/* Empty chat. */
+.empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: var(--space-5, 2rem) var(--space-3) var(--space-3);
+}
+
+.emptyArt {
+  font-size: 3.2rem;
+  line-height: 1;
+  margin-bottom: 0.4rem;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+}
+
+.emptyTitle {
+  font-size: 1.15rem;
+  color: var(--c-cream);
+}
+
+.emptyText {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 0.9rem;
+  color: var(--c-text-muted-on-dark);
+}
+
+.suggest {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  margin-top: var(--space-3);
+}
+
+.suggestLabel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-gold);
+}
+
+.suggestChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.suggestChip {
+  min-height: 40px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px dashed rgba(203, 166, 107, 0.55);
+  background: rgba(203, 166, 107, 0.08);
+  color: var(--c-cream);
+  font-size: 0.86rem;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.suggestChip:hover:not(:disabled) {
+  background: var(--c-gold);
+  border-color: var(--c-gold);
+  color: var(--c-ink);
+}
+
+.suggestChip:disabled {
+  opacity: 0.5;
 }
 
 .thread {
@@ -233,22 +440,67 @@
 
 .trayBtn {
   flex: 1;
-  min-height: 44px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  border-radius: 12px;
+  gap: 0.5rem;
+  border-radius: 14px;
   border: 1px solid rgba(203, 166, 107, 0.3);
+  background: rgba(244, 240, 231, 0.03);
   color: var(--c-cream);
-  font-size: 0.88rem;
-  font-weight: 500;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.trayBtn:hover {
+  border-color: rgba(203, 166, 107, 0.6);
+  background: rgba(203, 166, 107, 0.08);
+}
+
+.trayIcon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(203, 166, 107, 0.18);
+  color: var(--c-gold-bright);
+}
+
+.trayBtnAsk {
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--c-gold-bright), var(--c-gold));
+  color: var(--c-ink);
+  box-shadow: 0 8px 22px -10px rgba(203, 166, 107, 0.8);
+}
+
+.trayBtnAsk:hover {
+  background: linear-gradient(180deg, var(--c-gold-bright), var(--c-gold-bright));
+}
+
+.trayBtnAsk .trayIcon {
+  background: rgba(7, 19, 14, 0.15);
+  color: var(--c-ink);
+}
+
+.trayPeek {
+  font-size: 0.85rem;
+  letter-spacing: -0.1em;
+  opacity: 0.85;
 }
 
 .trayOn {
   background: rgba(203, 166, 107, 0.16);
   border-color: var(--c-gold);
   color: var(--c-gold-bright);
+  box-shadow: 0 0 0 3px rgba(203, 166, 107, 0.15);
+}
+
+.trayBtnAsk.trayOn {
+  background: linear-gradient(180deg, var(--c-gold-bright), var(--c-gold));
+  color: var(--c-ink);
 }
 
 @media (min-width: 720px) {
