@@ -1,7 +1,7 @@
 import { AppError, type OrderRecord } from '@sss/shared';
 import type { Context } from '../context';
 import { advanceOrder, NEXT_STATUS } from '../services/orders';
-import { MAX_TEASES, nextTeaseAt, pickTease } from '../services/teasers';
+import { MAX_TEASES, nextTeaseAt, pickTease, teaseHtml } from '../services/teasers';
 
 /** How long an order waits in each status before the simulator moves it on. */
 export const STEP_MS = { demo: 30_000, real: 24 * 60 * 60 * 1000 } as const;
@@ -62,6 +62,7 @@ async function sendTeaseIfDue(ctx: Context, order: OrderRecord): Promise<void> {
           to: email,
           subject: t.subject,
           text: `${t.lines.join('\n\n')}\n\nOpen the app: ${ctx.config.webOrigin}\n\n(You will stop getting these the moment your parcel arrives.)`,
+          html: teaseHtml(t, ctx.config.webOrigin),
           kind: 'GENERAL',
         });
         sent = true;

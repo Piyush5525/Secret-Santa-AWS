@@ -9,6 +9,7 @@ import { Empty, ErrorState, InlineError, Loading, Page } from '../../components/
 import { formatDay, relativeDay } from '../../utils/dates';
 import { useEventCtx } from './EventLayout';
 import { stickerArt } from './stickers';
+import { useWheelScrollX } from '../../hooks/useWheelScrollX';
 import { scrollToTarget } from '../../utils/smoothScroll';
 import { toast } from '../../components/app/motion';
 import s from './Chat.module.css';
@@ -99,6 +100,7 @@ function Thread({ eventId, thread, myNickname }: { eventId: string; thread: Thre
   const [reactTo, setReactTo] = useState<string | null>(null);
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
+  const groupStrip = useWheelScrollX<HTMLDivElement>();
   const msgs = useQuery({ queryKey: keys.messages(eventId, thread), queryFn: () => call(api.messages(eventId, thread)), refetchInterval: POLL_MS });
   const send = useMutation({
     mutationFn: (m: ChatMessageInput) => call(api.postMessage(eventId, thread, m)),
@@ -200,7 +202,7 @@ function Thread({ eventId, thread, myNickname }: { eventId: string; thread: Thre
             <motion.div className={s.tray} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
               {tray === 'quick' ? (
                 <>
-                  <div className={s.groupTabs} role="tablist">
+                  <div ref={groupStrip} className={s.groupTabs} role="tablist">
                     {c.quickChatGroups.map((g) => (
                       <button key={g.id} role="tab" aria-selected={activeGroup?.id === g.id} className={`${s.groupTab} ${activeGroup?.id === g.id ? s.groupTabOn : ''}`} onClick={() => setGroup(g.id)}>
                         <span aria-hidden>{g.emoji}</span> {g.label}
