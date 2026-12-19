@@ -182,11 +182,21 @@ function OtpBoxes({ value, onChange, state, disabled }: { value: string; onChang
   );
 }
 
+/**
+ * Where to go after signing in. Only a page on this site (starts with one "/"), never the login page
+ * itself (that would loop) and never another website (an open-redirect risk).
+ */
+function safeNext(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/app';
+  if (raw === '/login' || raw.startsWith('/login?') || raw.startsWith('/login/')) return '/app';
+  return raw;
+}
+
 /* -------------------------------------------------------------- page -- */
 /** Screen 1: sign in with an email and a 6-digit code. No passwords. */
 export default function LoginPage() {
   const [params] = useSearchParams();
-  const next = params.get('next') || '/app';
+  const next = safeNext(params.get('next'));
   const signedIn = useSignedIn();
   const signIn = useSession((st) => st.signIn);
   const savedEmail = useSession((st) => st.email);

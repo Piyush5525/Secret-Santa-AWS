@@ -16,6 +16,9 @@ import s from './AppLayout.module.css';
 export function RequireAuth() {
   const signedIn = useSignedIn();
   const location = useLocation();
+  // While a page-change animation plays, this guard can still be on screen after the address has
+  // already become /login. Redirecting from there would nest "/login?next=/login?next=..." forever.
+  if (location.pathname === '/login') return null;
   if (!signedIn) {
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?next=${next}`} replace />;
