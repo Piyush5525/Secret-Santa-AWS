@@ -32,6 +32,7 @@ export const CITIES: City[] = [
   { name: 'Ludhiana', state: 'Punjab' },
   { name: 'Amritsar', state: 'Punjab' },
   { name: 'Gurugram', state: 'Haryana' },
+  { name: 'Faridabad', state: 'Haryana' },
   { name: 'Indore', state: 'Madhya Pradesh' },
   { name: 'Bhopal', state: 'Madhya Pradesh' },
   { name: 'Kochi', state: 'Kerala' },
