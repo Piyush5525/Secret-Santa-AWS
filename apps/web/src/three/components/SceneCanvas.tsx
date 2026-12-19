@@ -1,10 +1,12 @@
 import { Suspense, type CSSProperties, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import { Bloom, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { useNearViewport } from '../../hooks/useNearViewport';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useDeviceTier } from '../../hooks/useDeviceTier';
+import { WebGLBoundary } from './WebGLBoundary';
+import { SafeEffectComposer } from './SafeEffectComposer';
 
 interface SceneCanvasProps {
   children: ReactNode;
@@ -52,6 +54,7 @@ export function SceneCanvas({
     >
       {!near && fallback}
       {near && (
+        <WebGLBoundary fallback={fallback}>
         <Suspense fallback={fallback ?? null}>
           <Canvas
             dpr={dpr}
@@ -67,13 +70,14 @@ export function SceneCanvas({
           >
             {children}
             {usePost && (
-              <EffectComposer multisampling={0}>
+              <SafeEffectComposer multisampling={0}>
                 <Bloom mipmapBlur intensity={bloom} luminanceThreshold={0.82} luminanceSmoothing={0.2} />
                 <Vignette eskil={false} offset={0.22} darkness={vignette ? 0.72 : 0} />
-              </EffectComposer>
+              </SafeEffectComposer>
             )}
           </Canvas>
         </Suspense>
+        </WebGLBoundary>
       )}
     </div>
   );

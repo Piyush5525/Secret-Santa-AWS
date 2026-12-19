@@ -1,11 +1,13 @@
 import { lazy, Suspense, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { PerformanceMonitor, AdaptiveEvents } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import { Bloom, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useDeviceTier } from '../../hooks/useDeviceTier';
 import { WORLD_BG } from './worldColors';
+import { WebGLBoundary } from '../components/WebGLBoundary';
+import { SafeEffectComposer } from '../components/SafeEffectComposer';
 
 const StoryWorld = lazy(() => import('./StoryWorld'));
 
@@ -33,6 +35,8 @@ export function StoryCanvas() {
       aria-hidden
       style={{ position: 'fixed', inset: 0, zIndex: 0, background: `radial-gradient(120% 80% at 50% 30%, #163528, ${WORLD_BG})` }}
     >
+      {/* If WebGL fails, only the 3D world goes: the gradient background above stays. */}
+      <WebGLBoundary>
       <Suspense fallback={null}>
         <Canvas
           dpr={dpr}
@@ -56,13 +60,14 @@ export function StoryCanvas() {
           <AdaptiveEvents />
           <StoryWorld />
           {glow && (
-            <EffectComposer multisampling={0}>
+            <SafeEffectComposer multisampling={0}>
               <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.84} luminanceSmoothing={0.2} />
               <Vignette eskil={false} offset={0.22} darkness={0.7} />
-            </EffectComposer>
+            </SafeEffectComposer>
           )}
         </Canvas>
       </Suspense>
+      </WebGLBoundary>
     </div>
   );
 }

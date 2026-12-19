@@ -1,7 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Canvas } from '@react-three/fiber';
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import { Bloom, Vignette } from '@react-three/postprocessing';
+import { WebGLBoundary } from '../../three/components/WebGLBoundary';
+import { SafeEffectComposer } from '../../three/components/SafeEffectComposer';
 import { AnimatePresence, motion } from 'framer-motion';
 import * as THREE from 'three';
 import { Volume2, VolumeX, SkipForward, RotateCcw, ArrowLeft, Pause, Play, Bell, Gift } from 'lucide-react';
@@ -89,6 +91,14 @@ export default function DeliveryPage() {
       {showFilm ? (
         <>
           <div className={styles.canvas} aria-label={`Animated film: ${current.title}. ${current.caption}`} role="img">
+            <WebGLBoundary
+              key={run}
+              fallback={
+                <div className={styles.loading}>
+                  The animated film can’t play on this device right now. Skip ahead to see your gift.
+                </div>
+              }
+            >
             <Suspense fallback={<div className={styles.loading}>Warming up the workshop…</div>}>
               <Canvas
                 key={run}
@@ -106,13 +116,14 @@ export default function DeliveryPage() {
                   ring={ring}
                 />
                 {tier !== 'low' && (
-                  <EffectComposer multisampling={0}>
+                  <SafeEffectComposer multisampling={0}>
                     <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.85} luminanceSmoothing={0.2} />
                     <Vignette eskil={false} offset={0.25} darkness={0.75} />
-                  </EffectComposer>
+                  </SafeEffectComposer>
                 )}
               </Canvas>
             </Suspense>
+            </WebGLBoundary>
           </div>
           <div ref={fade} className={styles.fade} aria-hidden />
           <div className={styles.letterbox} aria-hidden />
