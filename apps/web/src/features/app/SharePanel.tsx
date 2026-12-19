@@ -1,36 +1,79 @@
-import { useState } from 'react';
-import { Check, Copy, MessageCircle, Share2 } from 'lucide-react';
-import { Button } from '../../components/app/ui';
+import { Fragment, useState, type ReactNode } from 'react';
+import { Check, CheckCheck, Copy, Globe, MessageCircle, Monitor, Share2 } from 'lucide-react';
+import { Button, Modal } from '../../components/app/ui';
 import s from './screens.module.css';
 import { toast } from '../../components/app/motion';
+import { isMobileDevice, whatsappInviteText, whatsappUrl } from './whatsappInvite';
 
 /** The link people open to join. Built from this site's own address so it works on any host. */
 export const inviteLink = (code: string) => `${window.location.origin}${import.meta.env.VITE_ROUTER === 'hash' ? '/#' : ''}/?invite=${code}`;
 
-export function SharePanel({ code, eventName }: { code: string; eventName: string }) {
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+}
+
+/** Renders WhatsApp formatting (*bold*, _italic_) and links the way the chat will show them. */
+function WhatsAppFormatted({ text }: { text: string }) {
+  const render = (line: string): ReactNode[] =>
+    line.split(/(\*[^*\n]+\*|_[^_\n]+_|https?:\/\/\S+)/g).map((part, i) => {
+      if (/^\*[^*]+\*$/.test(part)) return <strong key={i}>{part.slice(1, -1)}</strong>;
+      if (/^_[^_]+_$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>;
+      if (/^https?:\/\//.test(part)) return <span key={i} className={s.waLink}>{part}</span>;
+      return <Fragment key={i}>{part}</Fragment>;
+    });
+  return (
+    <>
+      {text.split('\n').map((line, i) => (
+        <Fragment key={i}>
+          {i > 0 && <br />}
+          {render(line)}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+export function SharePanel({ code, eventName, budgetInr, giftDay }: { code: string; eventName: string; budgetInr?: number; giftDay?: string }) {
   const [copied, setCopied] = useState(false);
+  const [waOpen, setWaOpen] = useState(false);
+  const [msgCopied, setMsgCopied] = useState(false);
   const link = inviteLink(code);
-  const text = `Join our Secret Santa "${eventName}" 🎅 ${link}`;
+  const message = whatsappInviteText({ eventName, link, code, budgetInr, giftDay });
+  const mobile = isMobileDevice();
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = link;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
+    await copyText(link);
     setCopied(true);
     toast('Invite link copied');
     window.setTimeout(() => setCopied(false), 2000);
   };
 
+  const copyMessage = async () => {
+    await copyText(message);
+    setMsgCopied(true);
+    toast('Invite message copied: paste it into any chat');
+    window.setTimeout(() => setMsgCopied(false), 2000);
+  };
+
+  const send = (target: 'auto' | 'app' | 'web') => {
+    const url = whatsappUrl(message, target);
+    if (url.startsWith('whatsapp://')) window.location.href = url;
+    else window.open(url, '_blank', 'noopener');
+  };
+
   const share = async () => {
     try {
-      await navigator.share({ title: eventName, text, url: link });
+      await navigator.share({ title: eventName, text: message });
     } catch {
       /* closed */
     }
@@ -47,15 +90,61 @@ export function SharePanel({ code, eventName }: { code: string; eventName: strin
         <Button variant="gold" icon={copied ? <Check size={16} /> : <Copy size={16} />} onClick={copy}>
           {copied ? 'Copied' : 'Copy link'}
         </Button>
-        <Button variant="ghost" icon={<MessageCircle size={16} />} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')}>
-          WhatsApp
-        </Button>
+        <button type="button" className={s.waBtn} onClick={() => setWaOpen(true)}>
+          <MessageCircle size={16} /> Send on WhatsApp
+        </button>
         {typeof navigator !== 'undefined' && 'share' in navigator && (
           <Button variant="ghost" icon={<Share2 size={16} />} onClick={share}>
             Share
           </Button>
         )}
       </div>
+
+      <Modal open={waOpen} onClose={() => setWaOpen(false)} title="Invite on WhatsApp">
+        <p className={s.waLead}>This is exactly how your invite will look in the chat.</p>
+
+        <div className={s.waPhone}>
+          <div className={s.waHeader}>
+            <span className={s.waAvatar} aria-hidden>🎅</span>
+            <div>
+              <strong>Your friends</strong>
+              <span>tap to pick a chat</span>
+            </div>
+          </div>
+          <div className={s.waChat}>
+            <div className={s.waBubble}>
+              <div className={s.waCard} aria-hidden>
+                <span className={s.waCardIcon}>🎁</span>
+                <div>
+                  <strong>{eventName}</strong>
+                  <span>Secret Santa, Sorted · join with code {code}</span>
+                </div>
+              </div>
+              <div className={s.waText}>
+                <WhatsAppFormatted text={message} />
+              </div>
+              <span className={s.waMeta}>
+                {time} <CheckCheck size={14} />
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className={s.waActions}>
+          <button type="button" className={s.waBtn} onClick={() => send('auto')}>
+            {mobile ? <MessageCircle size={16} /> : <Monitor size={16} />} {mobile ? 'Open WhatsApp' : 'Open WhatsApp app'}
+          </button>
+          {!mobile && (
+            <Button variant="ghost" icon={<Globe size={16} />} onClick={() => send('web')}>
+              WhatsApp Web
+            </Button>
+          )}
+          <Button variant="ghost" icon={msgCopied ? <Check size={16} /> : <Copy size={16} />} onClick={copyMessage}>
+            {msgCopied ? 'Copied' : 'Copy message'}
+          </Button>
+        </div>
+        <p className={s.waFine}>WhatsApp opens with the message ready. Just choose who to send it to.</p>
+      </Modal>
     </div>
   );
 }

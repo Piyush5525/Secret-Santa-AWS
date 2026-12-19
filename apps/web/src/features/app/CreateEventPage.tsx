@@ -47,7 +47,7 @@ export default function CreateEventPage() {
       <Page eyebrow="Event created" title={<>Ho ho ho! <PartyPopper className={s.titleIcon} size={30} /></>} lead={<>“{name.trim()}” is ready. Share the link with everyone who’s playing. Gift day is {formatDay(giftDay, true)}.</>}>
         <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 20 }}>
           <Card tone="gold">
-            <SharePanel code={create.data.inviteCode} eventName={name.trim()} />
+            <SharePanel code={create.data.inviteCode} eventName={name.trim()} budgetInr={budget} giftDay={giftDay} />
           </Card>
         </motion.div>
         <Card>

@@ -145,7 +145,7 @@ export default function EventHomePage() {
       {isOrganizer && open && (
         <Card>
           <CardTitle icon={<Crown size={18} />}>Invite people</CardTitle>
-          {code ? <SharePanel code={code} eventName={event.name} /> : <p className={s.muted}>Share the invite link you got when you created this event.</p>}
+          {code ? <SharePanel code={code} eventName={event.name} budgetInr={event.budgetInr} giftDay={event.giftDay} /> : <p className={s.muted}>Share the invite link you got when you created this event.</p>}
           <Button to="organizer" variant="ghost" iconRight={<ArrowRight size={16} />}>Organiser tools</Button>
         </Card>
       )}

@@ -213,7 +213,7 @@ export default function OrganizerPage() {
               ))}
             </ul>
           )}
-          {code && <SharePanel code={code} eventName={event.name} />}
+          {code && <SharePanel code={code} eventName={event.name} budgetInr={event.budgetInr} giftDay={event.giftDay} />}
         </Card>
       )}
 
