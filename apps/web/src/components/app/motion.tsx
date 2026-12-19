@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, animate, motion, useInView, useReducedMotion, type Variants } from 'framer-motion';
+import { AnimatePresence, animate, motion, useInView, useIsPresent, useReducedMotion, type Variants } from 'framer-motion';
 import { useOutlet } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
@@ -20,11 +20,17 @@ export const item: Variants = {
 };
 
 /* --------------------------------------------------------- route outlet -- */
-/** Keeps the old screen on stage while it animates out (the outlet is frozen per key). */
+/**
+ * Keeps the old screen on stage while it animates out. Only freezes once the screen is leaving:
+ * freezing earlier also freezes the router context inside it, so a nested outlet (an event's tabs)
+ * would keep showing the first tab after the URL changes.
+ */
 function Frozen() {
   const outlet = useOutlet();
-  const [frozen] = useState(outlet);
-  return frozen;
+  const isPresent = useIsPresent();
+  const last = useRef(outlet);
+  if (isPresent) last.current = outlet;
+  return last.current;
 }
 
 /**
