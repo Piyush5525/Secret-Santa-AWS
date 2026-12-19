@@ -39,14 +39,6 @@ describe('local HTTP server', () => {
     expect(res.headers.get('access-control-allow-headers')).toContain('Authorization');
   });
 
-  it('allows the separate test UI origin', async () => {
-    const res = await fetch(`${base}/health`, {
-      headers: { origin: 'http://localhost:5174' },
-    });
-    expect(res.status).toBe(200);
-    expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:5174');
-  });
-
   it('runs the same handlers over HTTP, including the 429 Retry-After header', async () => {
     const send = () =>
       fetch(`${base}/auth/start`, {

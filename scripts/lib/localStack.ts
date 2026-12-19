@@ -92,7 +92,6 @@ export async function startStack(options: StackOptions): Promise<Stack> {
       opsEmails: ['ops@local.test'],
       fulfilmentSpeed: 'demo',
       webOrigin: options.webOrigin ?? 'http://localhost:5173',
-      webOrigins: [options.webOrigin ?? 'http://localhost:5173'],
     };
     const mails: MailMessage[] = [];
     let skewMs = 0;

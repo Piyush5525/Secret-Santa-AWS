@@ -25,6 +25,7 @@ export type ConflictReason =
   | 'ALREADY_DRAWN'
   | 'ALREADY_ORDERED'
   | 'STATUS_CHANGED'
+  | 'ALREADY_REACTED'
   | 'NOT_FOUND';
 
 export class RepoConflict extends Error {
@@ -152,6 +153,15 @@ export interface Repository {
     from: OrderStatus,
     to: OrderStatus,
     at: string,
+    notifications: NotificationRecord[],
+  ): Promise<void>;
+  /**
+   * Saves the receiver's unboxing reaction on a DELIVERED order, once only, plus notifications.
+   * STATUS_CHANGED if the order is not DELIVERED; ALREADY_REACTED if a reaction is already set.
+   */
+  setOrderReaction(
+    orderId: string,
+    reaction: { reactionId: string; at: string },
     notifications: NotificationRecord[],
   ): Promise<void>;
 

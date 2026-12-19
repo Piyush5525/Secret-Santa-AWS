@@ -15,7 +15,7 @@ describe('docs/API.md', () => {
   it('lists every route the server has, and nothing the server does not have', async () => {
     const local = { config: { appEnv: 'local' } } as unknown as Context;
     const routes = listRoutes(local);
-    expect(routes).toHaveLength(36); // 31 from the spec + 2 invite helpers + draw reset + 2 dev job helpers
+    expect(routes).toHaveLength(35); // 31 from the spec + unboxing reaction + draw reset + 2 dev job helpers
     expect(await routesMissingFromDocs(routes)).toEqual({ undocumented: [], unknown: [] });
     // the dev-only routes are not there at all when APP_ENV is not local
     const notLocal = listRoutes({ config: { appEnv: 'aws' } } as unknown as Context);

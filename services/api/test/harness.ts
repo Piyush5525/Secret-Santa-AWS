@@ -77,7 +77,6 @@ export async function createTestApi() {
     opsEmails: ['ops@local.test'],
     fulfilmentSpeed: 'demo',
     webOrigin: 'http://localhost:5173',
-    webOrigins: ['http://localhost:5173', 'http://localhost:5174'],
   };
   const mailer = new FakeMailer();
   const clock = { now: new Date('2026-12-10T06:00:00.000Z') }; // 11:30 in India

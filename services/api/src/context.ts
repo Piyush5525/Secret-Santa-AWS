@@ -1,7 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Random } from '@sss/shared';
 import { ConsoleMailer } from './adapters/local/consoleMailer';
-import { smtpMailerFromEnv } from './adapters/local/smtpMailer';
 import { IntervalScheduler } from './adapters/local/intervalScheduler';
 import { LocalAuthProvider } from './adapters/local/localAuth';
 import { LocalGiftAdvisor } from './adapters/local/localGiftAdvisor';
@@ -53,7 +52,7 @@ function inviteCode(): string {
 export function createContext(config: AppConfig, overrides: Partial<Context> = {}): Context {
   if (config.appEnv !== 'local') throw new Error('Only APP_ENV=local is supported right now.');
 
-  const mailer = overrides.mailer ?? smtpMailerFromEnv() ?? new ConsoleMailer();
+  const mailer = overrides.mailer ?? new ConsoleMailer();
   const random = overrides.random ?? Math.random;
   const log = overrides.log ?? ((line: string) => console.log(line));
   return {

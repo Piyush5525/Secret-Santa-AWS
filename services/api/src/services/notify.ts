@@ -16,6 +16,7 @@ export const TYPE_OF: Record<MessageKind, NotificationType> = {
   ORDER_SHIPPED: 'ORDER_UPDATE',
   ORDER_DELIVERED: 'ORDER_UPDATE',
   GIFT_SHIPPED: 'ORDER_UPDATE',
+  GIFT_REACTION: 'GIFT_REACTION',
 };
 
 /** Builds one notification with festive text from the MessageWriter. Nothing is stored yet. */

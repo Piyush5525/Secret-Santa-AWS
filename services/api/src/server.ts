@@ -10,18 +10,9 @@ import { createRouter } from './router';
 const IMAGES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../seed/images');
 const MAX_BODY_BYTES = 64 * 1024;
 
-/** Local dev only: the site may also be opened by this PC's network address (like http://192.168.1.5:5173). */
-const LOCAL_NETWORK_ORIGIN =
-  /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
-
-function corsHeaders(ctx: Context, origin?: string): Record<string, string> {
-  const trusted =
-    !!origin &&
-    (ctx.config.webOrigins.includes(origin) ||
-      (ctx.config.appEnv === 'local' && LOCAL_NETWORK_ORIGIN.test(origin)));
-  const allowedOrigin = trusted ? origin : ctx.config.webOrigin;
+function corsHeaders(ctx: Context): Record<string, string> {
   return {
-    'access-control-allow-origin': allowedOrigin,
+    'access-control-allow-origin': ctx.config.webOrigin,
     'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'access-control-allow-headers': 'Authorization, Content-Type',
     'access-control-max-age': '600',
@@ -88,7 +79,7 @@ export function createHttpServer(ctx: Context): Server {
     const started = Date.now();
     const method = (req.method ?? 'GET').toUpperCase();
     const url = new URL(req.url ?? '/', 'http://localhost');
-    const cors = corsHeaders(ctx, req.headers.origin);
+    const cors = corsHeaders(ctx);
     let status = 500;
     let label = 'unmatched';
 

@@ -1,3 +1,4 @@
+import { findReaction } from '@sss/shared';
 import type {
   EventRecord,
   IncomingDto,
@@ -8,6 +9,7 @@ import type {
   PrivateInfo,
   ProfileDto,
   Product,
+  ReactionDto,
 } from '@sss/shared';
 import { dayOf } from './chat';
 import { toProductDto } from './product';
@@ -63,6 +65,8 @@ export function toMatchDto(input: {
       status: input.myOrder.order.status,
       product: toProductDto(input.myOrder.product),
     };
+    const reaction = toReactionDto(input.myOrder.order);
+    if (reaction) dto.myOrder.reaction = reaction;
   }
   return dto;
 }
@@ -80,9 +84,20 @@ export function toIncomingDto(order: OrderRecord | null, product: Product | null
     return { status: 'NONE' };
   const date = dayOf(order.history.at(-1)?.at ?? order.createdAt);
   if (order.status === 'DELIVERED') {
-    return product
-      ? { status: 'DELIVERED', date, product: toProductDto(product) }
-      : { status: 'DELIVERED', date };
+    const dto: IncomingDto = { status: 'DELIVERED', date };
+    if (product) dto.product = toProductDto(product);
+    const reaction = toReactionDto(order);
+    if (reaction) dto.myReaction = reaction;
+    return dto;
   }
   return { status: 'ON_ITS_WAY', date };
+}
+
+/**
+ * The unboxing reaction on an order, as id + label + emoji. Deliberately no date: the Santa only
+ * learns *how* the gift landed, and the receiver only ever sees their own reaction.
+ */
+export function toReactionDto(order: OrderRecord): ReactionDto | undefined {
+  const r = order.reaction ? findReaction(order.reaction.reactionId) : undefined;
+  return r ? { id: r.id, label: r.label, emoji: r.emoji } : undefined;
 }

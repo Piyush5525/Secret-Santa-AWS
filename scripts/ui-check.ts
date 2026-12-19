@@ -390,12 +390,19 @@ async function main() {
       await setValue('thread', 'to-my-santa');
       await setValue('sticker', 'thank-you-santa');
       await click('send-sticker', 201);
+      await setValue('reaction', 'loved-it');
+      const reacted = await click('react');
+      if (reacted.body?.myReaction?.id !== 'loved-it')
+        problems.push(`${email}: unboxing reaction not saved`);
+      await click('react', 409); // a second reaction is refused, as expected
       const notes = await click('notifications');
       if (!notes.body?.notifications?.some((n: any) => n.type === 'GIFT_ARRIVED'))
         problems.push(`${email}: no "arrived" notification`);
       await click('read-notifications');
     }
-    step('receivers saw the delivered gift, said thanks with a sticker, read notifications');
+    step(
+      'receivers saw the delivered gift, said thanks with a sticker, sent an unboxing reaction, read notifications',
+    );
 
     // demo helpers
     await switchTo('ops@local.test');

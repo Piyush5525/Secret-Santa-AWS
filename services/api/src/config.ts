@@ -12,7 +12,6 @@ export interface AppConfig {
   opsEmails: string[];
   fulfilmentSpeed: 'demo' | 'real';
   webOrigin: string;
-  webOrigins: string[];
 }
 
 type Env = Record<string, string | undefined>;
@@ -43,10 +42,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
   if (speed !== 'demo' && speed !== 'real')
     throw new Error('FULFILMENT_SPEED must be demo or real');
 
-  const webOrigins = (env.WEB_ORIGIN ?? 'http://localhost:5173')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
   const config: AppConfig = {
     appEnv,
     port: Number(env.PORT ?? 4000),
@@ -58,8 +53,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean),
     fulfilmentSpeed: speed,
-    webOrigin: webOrigins[0] ?? 'http://localhost:5173',
-    webOrigins,
+    webOrigin: env.WEB_ORIGIN ?? 'http://localhost:5173',
   };
   if (env.DYNAMO_ENDPOINT) config.dynamoEndpoint = env.DYNAMO_ENDPOINT;
   if (env.AWS_ACCESS_KEY_ID) config.accessKeyId = env.AWS_ACCESS_KEY_ID;
