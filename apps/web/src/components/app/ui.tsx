@@ -133,14 +133,22 @@ export const TextInput = (p: InputHTMLAttributes<HTMLInputElement>) => <input {.
 export const TextArea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={`${s.input} ${s.textarea} ${p.className ?? ''}`} />;
 export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`${s.input} ${s.select} ${p.className ?? ''}`} />;
 
-/** Tap-to-pick chips. `max` limits how many; `disabled` greys out options that clash. */
-export function ChipPicker({ options, value, onChange, max, disabled = [], label, format = (o) => o, readOnly = false }: { options: readonly string[]; value: string[]; onChange: (v: string[]) => void; max?: number; disabled?: string[]; label: string; format?: (o: string) => string; readOnly?: boolean }) {
+/**
+ * Tap-to-pick chips. `max` limits how many; `disabled` greys out options that clash.
+ * With `swap`, a full picker stays tappable: a new pick replaces the oldest one.
+ */
+export function ChipPicker({ options, value, onChange, max, disabled = [], label, format = (o) => o, readOnly = false, swap = false }: { options: readonly string[]; value: string[]; onChange: (v: string[]) => void; max?: number; disabled?: string[]; label: string; format?: (o: string) => string; readOnly?: boolean; swap?: boolean }) {
   const full = max !== undefined && value.length >= max;
+  const pick = (o: string) => {
+    if (value.includes(o)) return onChange(value.filter((x) => x !== o));
+    const kept = full && swap && max !== undefined ? value.slice(value.length - max + 1) : value;
+    onChange([...kept, o]);
+  };
   return (
     <div className={s.chips} role="group" aria-label={label}>
       {options.map((o) => {
         const on = value.includes(o);
-        const off = readOnly || (!on && (disabled.includes(o) || full));
+        const off = readOnly || (!on && (disabled.includes(o) || (full && !swap)));
         return (
           <motion.button
             type="button"
@@ -152,7 +160,7 @@ export function ChipPicker({ options, value, onChange, max, disabled = [], label
             whileTap={{ scale: 0.92 }}
             animate={{ scale: on ? [1, 1.1, 1] : 1 }}
             transition={{ duration: 0.3 }}
-            onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}
+            onClick={() => pick(o)}
           >
             <AnimatePresence initial={false}>
               {on && (

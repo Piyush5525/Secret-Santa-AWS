@@ -56,6 +56,11 @@ export default function ProfilePage() {
     setSaved(false);
     setForm((f) => ({ ...f, [k]: v }));
   };
+  /** A category can't be both loved and avoided: picking it on one list takes it off the other. */
+  const setTastes = (likes: string[], dislikes: string[]) => {
+    setSaved(false);
+    setForm((f) => ({ ...f, likes, dislikes }));
+  };
 
   const save = useMutation({
     mutationFn: async () => {
@@ -146,10 +151,11 @@ export default function ProfilePage() {
 
         <Card>
           <CardTitle icon={<ThumbsUp size={18} />} aside={`${form.likes.length}/3`}>Pick 3 things you love</CardTitle>
-          <ChipPicker label="Likes" options={c.categories} value={form.likes} onChange={(v) => set('likes', v)} max={3} readOnly={drawn} disabled={form.dislikes} />
+          {!drawn && <p className={s.muted}>Change them any time before names are drawn. Tap a new one to swap out your oldest pick.</p>}
+          <ChipPicker label="Likes" options={c.categories} value={form.likes} onChange={(v) => setTastes(v, form.dislikes.filter((x) => !v.includes(x)))} max={3} readOnly={drawn} swap />
           {fields.likes && <InlineError error={fields.likes} />}
           <CardTitle icon={<ThumbsDown size={18} />} aside={`${form.dislikes.length}/3`}>And 3 to avoid</CardTitle>
-          <ChipPicker label="Dislikes" options={c.categories} value={form.dislikes} onChange={(v) => set('dislikes', v)} max={3} readOnly={drawn} disabled={form.likes} />
+          <ChipPicker label="Dislikes" options={c.categories} value={form.dislikes} onChange={(v) => setTastes(form.likes.filter((x) => !v.includes(x)), v)} max={3} readOnly={drawn} swap />
           {fields.dislikes && <InlineError error={fields.dislikes} />}
         </Card>
 
