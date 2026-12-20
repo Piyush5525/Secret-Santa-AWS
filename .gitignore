@@ -19,3 +19,4 @@ seed/images/
 .claude/
 deploy/.build/
 build/
+*.tsbuildinfo

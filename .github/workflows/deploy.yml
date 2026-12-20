@@ -2,6 +2,7 @@ name: Test and deploy to AWS
 
 on:
   pull_request:
+  workflow_dispatch: # lets you run it by hand from the Actions tab
   push:
     branches: [main]
 
