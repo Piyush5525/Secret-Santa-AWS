@@ -78,9 +78,7 @@ export default function ShopPage() {
           {groups.map(([category, items]) => (
             <section key={category} aria-label={category}>
               {cat === 'All' && (
-                <h3 className={s.catHead}>
-                  {category} <small>{items.length} gifts</small>
-                </h3>
+                <h3 className={s.catHead}>{category}</h3>
               )}
               <div className={s.productGridCompact}>
                 {items.map((p) => (
